@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ระบบสรุปเวรตรวจการ</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--pri:#0f766e;--pri2:#ccfbf1;--red:#dc2626;--red2:#fee2e2;--amb:#b45309;--amb2:#fef3c7;--grn:#15803d;--grn2:#dcfce7;--blu:#1d4ed8;--blu2:#dbeafe;--bg:#f3f5f7;--card:#fff;--line:#dfe3e8;--mut:#64748b;--ink:#0f172a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Sarabun',system-ui,'Leelawadee UI','Tahoma',sans-serif}
+header{background:var(--pri);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{font-size:18px;margin:0;flex:1 1 260px}
+header h1 small{display:block;font-weight:400;opacity:.85;font-size:13px}
+header .ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+header select,header button{font:inherit;border-radius:6px;border:0;padding:6px 10px}
+header button{background:#fff;color:var(--pri);font-weight:600;cursor:pointer}
+#saved{font-size:12px;opacity:.85}
+nav{display:flex;gap:2px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:0;z-index:5}
+nav button{font:inherit;background:none;border:0;padding:10px 14px;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--pri);border-color:var(--pri);font-weight:700}
+main{max-width:1400px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px;color:var(--pri)}
+.card h3{font-size:15px;margin:12px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 14px}
+label{display:block;font-size:13px;color:var(--mut)}
+label input,label select,label textarea{display:block;width:100%;margin-top:2px}
+input,select,textarea{font:inherit;border:1px solid #cbd5e1;border-radius:6px;padding:5px 7px;background:#fff;color:var(--ink)}
+textarea{width:100%;min-height:60px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);outline-offset:-1px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:3px 4px;text-align:center;white-space:nowrap}
+th{background:#f1f5f9;font-weight:600}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1}
+th:first-child{background:#f1f5f9}
+td input[type=number]{width:52px;padding:3px 4px;text-align:center}
+td input.wide{width:120px}
+td.calc{background:#f8fafc;font-weight:600}
+.pd-hi{background:var(--red2)!important;color:var(--red)}
+.pd-crit{background:var(--red)!important;color:#fff}
+.pd-lo{background:var(--blu2)!important;color:var(--blu)}
+.pd-ok{background:var(--grn2)!important;color:var(--grn)}
+.btn{font:inherit;border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600}
+.btn.o{background:#fff;color:var(--pri)}
+.btn.r{background:#fff;color:var(--red);border-color:var(--red)}
+.btn.s{padding:3px 8px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut);font-size:13px}
+.chk{display:grid;grid-template-columns:minmax(180px,1.2fr) auto minmax(200px,2fr);gap:6px 10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.seg{display:inline-flex;border:1px solid #cbd5e1;border-radius:6px;overflow:hidden}
+.seg button{font:inherit;border:0;background:#fff;padding:4px 10px;cursor:pointer;font-size:13px}
+.seg button.on.ok{background:var(--grn);color:#fff}
+.seg button.on.issue{background:var(--red);color:#fff}
+.issue{border-left:5px solid var(--line)}
+.issue.sv3{border-left-color:var(--amb)}.issue.sv4{border-left-color:var(--red)}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12.5px;font-weight:600}
+.p-red{background:var(--red2);color:var(--red)}.p-amb{background:var(--amb2);color:var(--amb)}.p-grn{background:var(--grn2);color:var(--grn)}.p-blu{background:var(--blu2);color:var(--blu)}.p-gry{background:#e2e8f0;color:#334155}
+/* summary */
+.status{border-radius:10px;padding:12px 16px;display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.status b{font-size:20px}
+.st-red{background:var(--red2);border:1px solid #fca5a5}.st-amber{background:var(--amb2);border:1px solid #fcd34d}.st-green{background:var(--grn2);border:1px solid #86efac}
+.dot{width:18px;height:18px;border-radius:50%;flex:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi .v{font-size:24px;font-weight:700;line-height:1.2}
+.kpi .l{font-size:12.5px;color:var(--mut)}
+.dec{border:2px solid var(--red);border-radius:10px;padding:10px 14px;margin-bottom:10px;background:#fff;break-inside:avoid}
+.dec h4{margin:0 0 4px;font-size:15.5px}
+.dec .opt{margin:4px 0 4px 18px;padding:0}
+.dec .box{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px;font-size:14px}
+.al{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.al:last-child{border:0}
+.sig{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:30px;text-align:center;font-size:14px}
+.sig div{padding-top:30px}
+.only-print{display:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:800px){.two{grid-template-columns:1fr}.chk{grid-template-columns:1fr}.sig{grid-template-columns:1fr}}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ header,nav,.no-print{display:none!important}
+ body{background:#fff;color:#000;font-size:11px;line-height:1.38;font-family:'Sarabun','TH Sarabun New','TH SarabunPSK',system-ui,sans-serif}
+ main{padding:0;max-width:none}
+ .only-print{display:block}
+ section{display:none!important}
+ section.print{display:block!important}
+ @page{size:A4 landscape;margin:11mm 13mm}
+
+ /* ---- หัวรายงาน (งานสารบรรณ) ---- */
+ .rpt-head{text-align:center;margin:0 0 7px}
+ .rpt-head .t1{font-size:17px;font-weight:700;letter-spacing:.01em}
+ .rpt-head .t2{font-size:12.5px;margin-top:2px}
+ .rpt-head hr{border:0;border-top:1.4px solid #000;margin:6px 0 0}
+ .rpt-head.mini{margin:0 0 6px}
+ .rpt-head.mini .t2{color:#333}
+ .rpt-head.mini hr{border-top:.8px solid #999;margin-top:4px}
+
+ /* ---- ย่อ/จัดองค์ประกอบให้พอดี ---- */
+ .print>*{break-inside:avoid}
+ .card{border:1px solid #9aa4b0;border-radius:6px;padding:7px 10px;margin-bottom:7px;break-inside:avoid}
+ .card h2{font-size:12.5px;margin:0 0 5px;color:#0f766e;border-bottom:1px solid #e2e8f0;padding-bottom:3px}
+ .card h3{font-size:11.5px;margin:6px 0 3px}
+ table{font-size:10px}
+ th,td{padding:2px 4px;border-color:#aab2bd}
+ th{background:#eef2f6}
+ td:first-child,th:first-child{position:static}
+ .kpis{grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:7px}
+ .kpi{padding:5px 8px;border-color:#9aa4b0;break-inside:avoid}
+ .kpi .v{font-size:16px}
+ .kpi .l{font-size:9px;line-height:1.25}
+ .status{padding:6px 11px;margin-bottom:7px;gap:10px;break-inside:avoid}
+ .status b{font-size:13px}
+ .status .dot{width:13px;height:13px}
+ .two{gap:10px}
+ .dec{padding:6px 9px;margin-bottom:6px;border-width:1.3px}
+ .dec h4{font-size:11.5px}
+ .dec .box{font-size:11px;gap:12px}
+ .al{padding:3px 0;font-size:10px}
+ .pill{font-size:9px;padding:1px 7px}
+ .mut{font-size:10px}
+ .sig{margin-top:16px;font-size:11.5px;gap:14px}
+ .sig div{padding-top:26px}
+
+ /* ---- บังคับขึ้นหน้า 2 ---- */
+ .pb2{break-before:page;page-break-before:always}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1 id="hdTitle">ระบบสรุปเวรผู้ตรวจการพยาบาลนอกเวลาราชการ<small id="hdSub"></small></h1>
+ <div class="ctl">
+  <input type="date" id="pickDate" title="เลือกวันที่ (ย้อนหลังได้)" style="font:inherit;border:0;border-radius:6px;padding:5px 8px">
+  <select id="pickShift" title="เลือกเวร"></select>
+  <button id="btnGo">เปิดเวร</button>
+  <select id="shiftSel" title="เวรที่บันทึกไว้"></select>
+  <button id="btnNew">+ เวรวันนี้</button>
+  <span id="saved"></span>
+ </div>
+</header>
+<nav id="tabs">
+ <button data-t="shift">1. ข้อมูลเวร/อัตรากำลัง</button>
+ <button data-t="checks">2. การเยี่ยมตรวจ</button>
+ <button data-t="issues">3. ปัญหา/เหตุการณ์</button>
+ <button data-t="summary">4. สรุปเสนอ ผอ.</button>
+ <button data-t="history">5. ประวัติ &amp; ติดตาม</button>
+ <button data-t="settings">⚙ ตั้งค่า</button>
+</nav>
+<main>
+ <section id="tab-shift"></section>
+ <section id="tab-checks"></section>
+ <section id="tab-issues"></section>
+ <section id="tab-summary"></section>
+ <section id="tab-history"></section>
+ <section id="tab-settings"></section>
+</main>
+
+<script>
+/* ===================== ค่าคงที่ (อิงไฟล์ Excel และระเบียบปฏิบัติ NUR-SP) ===================== */
+const LS='nurseSupervisor.v1';
+const TYPES={
+ gen :{label:'หอผู้ป่วยทั่วไป',               w:[1.5,3.5,5.5,7.5,10],     div3:1,rnPlus:1,emt:3,na:2,ref:[90,110],ipd:1},
+ nona:{label:'หอผู้ป่วย (ไม่นับ NA) เช่น Stroke',w:[1.5,3.5,5.5,7.5,10],     div3:1,rnPlus:1,emt:3,na:0,ref:[90,110],ipd:1},
+ lr  :{label:'ห้องคลอด (+ยอดคลอด)',          w:[1.5,3.5,5.5,7.5,10],     div3:1,rnPlus:1,emt:3,na:2,ref:[90,110],ipd:1,lr:1},
+ icu :{label:'ICU',                          w:[3.5,5.5,7.5,12.27,15.44],div3:1,rnPlus:1,emt:3,na:0,ref:[70,90], ipd:1},
+ er  :{label:'ER (ระดับ Triage 1-5)',         w:[4,2.5,1.2,1,0.5],         div3:0,rnPlus:0,emt:7,na:2,ref:[90,110],ipd:0},
+ opd :{label:'OPD / คลินิก',                  w:[0.5,0.25,1.8,2.5,4],      div3:0,rnPlus:1,emt:3,na:0,ref:[90,110],ipd:0}
+};
+const DEFAULT_WARDS=[['w1','อายุรกรรม ชาย',30,'gen'],['w2','อายุรกรรม หญิง',30,'gen'],['w3','Cohort Ward',1,'gen'],['w4','Stroke Unit',4,'nona'],['w5','ศัลยกรรม',1,'gen'],['w6','กุมารเวชกรรม',16,'gen'],['w7','Intensive Care Unit',6,'icu'],['w8','พิเศษชั้น 2,3',15,'gen'],['w9','ห้องคลอด (รอคลอด)',10,'lr'],['w10','สูตินรีเวช-หลังคลอด',0,'gen'],['er','ER',0,'er'],['opd','OPD',0,'opd'],['ari','ARI Clinic + Swab',0,'opd']];
+const LR_NA_FROM='2026-11-13'; // วันที่เริ่มนับ NA ในห้องคลอด
+const SHIFTS={'บ่าย':'16.00 - 24.00 น.','ดึก':'24.00 - 08.00 น.','เช้า (วันหยุด)':'08.00 - 16.00 น.'};
+const CHECKS=[
+ {g:'6.1 การเยี่ยมตรวจบุคลากร',items:[['dress','การแต่งกาย'],['ontime','เวลาในการขึ้นปฏิบัติงาน'],['practice','ลักษณะการปฏิบัติงาน'],['morale','คุณภาพชีวิต / ขวัญกำลังใจ'],['staffing','อัตรากำลังเหมาะสมกับภาระงาน']]},
+ {g:'6.2 การเยี่ยมตรวจผู้ป่วย',items:[['safety','ความปลอดภัย'],['satisf','ความพึงพอใจ'],['selfcare','การดูแลตนเอง'],['suffer','การบรรเทาความทุกข์ทรมาน'],['inform','การรับรู้ข้อมูล / การให้ข้อมูล']]},
+ {g:'6.4 การเยี่ยมตรวจสิ่งแวดล้อม',items:[['equip','ความเพียงพอของอุปกรณ์เครื่องมือเครื่องใช้'],['clean','ความสะอาด / ความเป็นระเบียบเรียบร้อย'],['worksafe','ความปลอดภัยในการปฏิบัติงาน']]}
+];
+const QTOPICS=['การนิเทศทางการพยาบาล','การประเมินสมรรถนะพยาบาล','การใช้ social media','การสร้างเสริมสุขภาพของบุคลากร','ระบบการดูแลผู้ป่วยตามกรอบ C3THER','ความปลอดภัยตามหลัก SIMPLE IC','ระบบยา','กระบวนการพยาบาล','บันทึกทางการพยาบาล','Discharge plan','การดูแลต่อเนื่อง','อื่นๆ'];
+const CATS=['อัตรากำลัง','อุบัติการณ์ / ความเสี่ยง / ความคลาดเคลื่อน','ข้อร้องเรียน','อุปกรณ์ / สิ่งแวดล้อม','ภาวะฉุกเฉิน / อุบัติเหตุกลุ่มชน','การประสานงานภายใน-ภายนอก','ผู้ป่วย / การรักษา','อื่นๆ'];
+const SEV={1:['ต่ำ','p-gry'],2:['ปานกลาง','p-blu'],3:['สูง','p-amb'],4:['วิกฤต / เร่งด่วน','p-red']};
+const DTYPE={info:'แจ้งเพื่อทราบ',decide:'เสนอเพื่อพิจารณาตัดสินใจ',approve:'ขออนุมัติ'};
+const STATUS=['แก้ไขแล้วในเวร','รอดำเนินการ','รอ ผอ. ตัดสินใจ','ปิดแล้ว'];
+const DIRDEC=['','อนุมัติ','ไม่อนุมัติ','รับทราบ','สั่งการเพิ่มเติม'];
+
+/* ===================== utils ===================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const f0=v=>v==null?'–':!isFinite(v)?'∞':Math.round(v).toLocaleString('th-TH');
+const f1=v=>v==null?'–':!isFinite(v)?'∞':(Math.round(v*10)/10).toLocaleString('th-TH');
+const f2=v=>v==null?'–':!isFinite(v)?'∞':(Math.round(v*100)/100).toLocaleString('th-TH');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const todayISO=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const thDate=iso=>{if(!iso)return'–';const d=new Date(iso+'T00:00:00');return d.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})};
+const thShort=iso=>{if(!iso)return'–';const d=new Date(iso+'T00:00:00');return d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})};
+const sum=(a,k)=>a.reduce((s,x)=>s+(typeof k==='function'?k(x):n(x[k])),0);
+
+/* ===================== data ===================== */
+let DB, TAB='shift';
+function defaults(){return{settings:{hospital:'โรงพยาบาลเสลภูมิ',province:'จังหวัดร้อยเอ็ด',supTitle:'พยาบาลวิชาชีพชำนาญการ',headNurse:'นางวารี โฆสิต',headNurseTitle:'พยาบาลวิชาชีพชำนาญการพิเศษ หัวหน้าพยาบาล',director:'นายแพทย์บุญมี โพธิ์สนาม',directorTitle:'ผู้อำนวยการโรงพยาบาลเสลภูมิ',pnCoef:0,wards:DEFAULT_WARDS.map(([id,name,beds,type])=>({id,name,beds,type}))},shifts:{},cur:null}}
+const blankRow=()=>({c:['','','','',''],adm:'',tin:'',dead:'',rf:'',dc:'',tout:'',refuse:'',escape:'',rh:'',ru:'',rb:'',rn:'',emt:'',pn:'',na:'',note:''});
+function blankShift(){
+ const S=DB.settings,id=uid();
+ return{id,date:todayISO(),shift:'บ่าย',supervisor:'',supTitle:S.supTitle,doctors:{er:'',ep:'',ipdM:'',ipdF:'',opd:''},
+  units:S.wards.map(w=>({...w})),wards:Object.fromEntries(S.wards.map(w=>[w.id,blankRow()])),
+  er:{referIn:'',referOut:'',admit:'',ems:'',fr:'',cpr:'',ett:'',dead:''},or:{total:'',cs:'',ortho:'',sx:'',obgyn:'',ent:''},lr:{nd:'',cs:'',ve:''},
+  clinic:{admit:'',med:'',surg:'',ped:'',gyn:'',ari:'',atk:''},checks:{},checkWard:'',qTopic:'',qNote:'',issues:[],note:'',created:Date.now()};
+}
+function load(){try{DB=JSON.parse(localStorage.getItem(LS))}catch(e){DB=null}
+ if(!DB||!DB.settings)DB=defaults();
+ if(/ชนิษฐ์นาฏ/.test(DB.settings.headNurse||'')){DB.settings.headNurse='นางวารี โฆสิต';DB.settings.headNurseTitle='พยาบาลวิชาชีพชำนาญการพิเศษ หัวหน้าพยาบาล'}
+ if(!DB.cur||!DB.shifts[DB.cur]){const s=blankShift();DB.shifts[s.id]=s;DB.cur=s.id}
+ /* migration: เพิ่มหอสูตินรีเวช-หลังคลอด ให้ข้อมูลเดิมในเครื่อง (ทำครั้งเดียว ลบทิ้งภายหลังได้) */
+ if(!DB.settings.migObgyn){DB.settings.migObgyn=1;
+  const W={id:'w10',name:'สูตินรีเวช-หลังคลอด',beds:0,type:'gen'},ws=DB.settings.wards;
+  if(!ws.some(w=>w.id==='w10')){const i=ws.findIndex(w=>w.id==='w9');ws.splice(i<0?ws.length:i+1,0,{...W})}
+  const c=DB.shifts[DB.cur];
+  if(c&&c.date>=todayISO()&&!c.units.some(u=>u.id==='w10')){const i=c.units.findIndex(u=>u.id==='w9');c.units.splice(i<0?c.units.length:i+1,0,{...W});c.wards.w10=c.wards.w10||blankRow()}
+  try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}}
+ /* migration: เปลี่ยนชื่อห้องคลอด เพราะแยกหลังคลอดไปหอสูตินรีเวชแล้ว (เฉพาะที่ยังเป็นชื่อเดิม) */
+ if(!DB.settings.migLrName){DB.settings.migLrName=1;
+  const OLD='ห้องคลอด (รอ+หลังคลอด)',NEW='ห้องคลอด (รอคลอด)',ren=u=>{if(u.id==='w9'&&u.name===OLD)u.name=NEW};
+  DB.settings.wards.forEach(ren);
+  const c=DB.shifts[DB.cur];if(c&&c.date>=todayISO())c.units.forEach(ren);
+  try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}}}
+function persist(){try{localStorage.setItem(LS,JSON.stringify(DB));$('#saved').textContent='✓ บันทึกอัตโนมัติ '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}catch(e){$('#saved').textContent='⚠ บันทึกในเครื่องไม่ได้ — ใช้ปุ่ม "สำรองข้อมูล" ในหน้าตั้งค่า'}}
+const cur=()=>DB.shifts[DB.cur];
+const P=p=>`shifts.${DB.cur}.${p}`;
+function getPath(p){return p.split('.').reduce((o,k)=>o==null?o:o[k],DB)}
+function setPath(p,v){const ks=p.split('.');let o=DB;for(let i=0;i<ks.length-1;i++)o=o[ks[i]]??(o[ks[i]]={});o[ks[ks.length-1]]=v}
+/* input helpers */
+const num=(p,extra='')=>`<input type="number" min="0" step="any" data-k="${p}" value="${esc(getPath(p)??'')}" ${extra}>`;
+const txt=(p,extra='')=>`<input type="text" data-k="${p}" value="${esc(getPath(p)??'')}" ${extra}>`;
+const area=(p,ph='',extra='')=>`<textarea data-k="${p}" placeholder="${esc(ph)}" ${extra}>${esc(getPath(p)??'')}</textarea>`;
+const sel=(p,opts,extra='')=>{const v=getPath(p)??'';return`<select data-k="${p}" ${extra}>${opts.map(o=>{const[val,lab]=Array.isArray(o)?o:[o,o];return`<option value="${esc(val)}" ${String(val)===String(v)?'selected':''}>${esc(lab)}</option>`}).join('')}</select>`};
+const L=(label,html)=>`<label>${label}${html}</label>`;
+
+/* ===================== การคำนวณ (สูตรเดียวกับ Excel) ===================== */
+function calcRow(sh,u){
+ const t=TYPES[u.type]||TYPES.gen,r=sh.wards[u.id]||(sh.wards[u.id]=blankRow());
+ const c=r.c.map(n),N=c.reduce((a,b)=>a+b,0);
+ const nh=N?c.reduce((a,v,i)=>a+v*t.w[i],0)/N:0;          // NHPPD
+ let W=nh*N*100/(t.div3?3:1),del=0;                        // ภาระงาน (ชม.พยาบาลที่ต้องการ x100)
+ if(t.lr){del=n(sh.lr.nd)+n(sh.lr.cs)+n(sh.lr.ve);W+=6*del*100/3}
+ const naW=t.lr&&!(sh.date>=LR_NA_FROM)?0:t.na;             // ห้องคลอดเริ่มนับ NA ตั้งแต่ LR_NA_FROM (เวรก่อนหน้าคงสูตรเดิม)
+ const D=(n(r.rn)+t.rnPlus)*7+n(r.emt)*t.emt+n(r.pn)*n(DB.settings.pnCoef)+n(r.na)*naW; // ชม.พยาบาลที่มี
+ const pd=D?W/D:(W?Infinity:0);                            // Productivity
+ const beds=n(u.beds),inn=n(r.adm)+n(r.tin),out=n(r.dead)+n(r.rf)+n(r.dc)+n(r.tout)+n(r.refuse)+n(r.escape);
+ return{u,t,r,c,N,nh,W,D,pd,beds,del,inn,out,empty:t.ipd?beds-N:null,recv:N+out-inn,
+  occ:t.ipd&&beds?N/beds*100:null,btor:t.ipd&&beds?(n(r.adm)+n(r.dead)+n(r.rf)+n(r.dc)+n(r.tout))/beds*100:null,
+  staff:n(r.rn)+n(r.emt)+n(r.pn)+n(r.na),rn:n(r.rn)};
+}
+function pdCls(x){if(!x.N&&!x.staff)return'';const[lo,hi]=x.t.ref;if(x.pd>hi*1.3)return'pd-crit';if(x.pd>hi)return'pd-hi';if(x.pd<lo)return'pd-lo';return'pd-ok'}
+function pdWord(x){const c=pdCls(x);return{'pd-crit':'ภาระงานสูงมาก','pd-hi':'ภาระงานสูง','pd-lo':'กำลังคนเกินภาระงาน','pd-ok':'เหมาะสม','':'–'}[c]}
+
+function analyze(sh){
+ const rows=sh.units.map(u=>calcRow(sh,u)),ipd=rows.filter(x=>x.t.ipd),act=ipd.filter(x=>x.N>0&&isFinite(x.pd));
+ const tot={beds:sum(ipd,'beds'),N:sum(ipd,'N'),adm:sum(ipd,x=>n(x.r.adm)+n(x.r.tin)),dc:sum(ipd,x=>n(x.r.dc)),dead:sum(ipd,x=>n(x.r.dead)),rf:sum(ipd,x=>n(x.r.rf)),
+  c:[0,1,2,3,4].map(i=>sum(ipd,x=>x.c[i])),staff:sum(rows,'staff'),rn:sum(rows,x=>n(x.r.rn)),emt:sum(rows,x=>n(x.r.emt)),pn:sum(rows,x=>n(x.r.pn)),na:sum(rows,x=>n(x.r.na)),
+  rh:sum(ipd,x=>n(x.r.rh)),ru:sum(ipd,x=>n(x.r.ru)),rb:sum(ipd,x=>n(x.r.rb))};
+ tot.occ=tot.beds?tot.N/tot.beds*100:0;
+ tot.avgPD=act.length?sum(act,'pd')/act.length:0;
+ tot.nh=tot.N?(tot.c[0]*1.5+tot.c[1]*3.5+tot.c[2]*5.5+tot.c[3]*7.5+tot.c[4]*10)/tot.N:0;
+ tot.erN=sum(rows.filter(x=>x.u.type==='er'),'N');tot.opdN=sum(rows.filter(x=>x.u.type==='opd'),'N');
+ const alerts=[],push=(lvl,ward,title,detail='')=>alerts.push({lvl,ward,title,detail});
+ const needs=[],donors=[];
+ rows.forEach(x=>{
+  const nm=x.u.name,[lo,hi]=x.t.ref,r=x.r;
+  if(x.N>0&&!x.staff)push('red',nm,'มีผู้ป่วยแต่ไม่ได้ลงจำนวนเจ้าหน้าที่','ตรวจสอบข้อมูล / อัตรากำลังจริง');
+  if(x.N||x.staff){
+   if(x.pd>hi){const need=Math.max(1,Math.ceil((x.W/hi-x.D)/7));needs.push({x,need,rem:need});
+    push(x.pd>hi*1.3?'red':'amber',nm,`ภาระงานสูง — Productivity ${f0(x.pd)}%`,`เกณฑ์ ${lo}-${hi}% · ควรเพิ่ม RN ประมาณ ${need} คน เพื่อให้อยู่ในเกณฑ์`)}
+   else if(x.pd<lo&&x.t.ipd&&x.staff){const s=Math.max(0,Math.min(Math.floor((x.D-x.W/lo)/7),x.rn-1));if(s>0)donors.push({x,s});
+    push('info',nm,`กำลังคนมากกว่าภาระงาน — Productivity ${f0(x.pd)}%`,s>0?`สามารถหมุนเวียน RN ไปช่วยหน่วยอื่นได้ ~${s} คน`:'คงไว้ซึ่งอัตรากำลังขั้นต่ำ')}
+  }
+  if(x.t.ipd&&x.beds){
+   if(x.N>x.beds)push('red',nm,'ผู้ป่วยเกินจำนวนเตียง',`${x.N}/${x.beds} เตียง — ต้องจัดหาเตียงเสริม/ประสานย้าย`);
+   else if(x.N===x.beds&&x.N>0)push('amber',nm,'เตียงเต็ม',`${x.N}/${x.beds} เตียง — ไม่มีเตียงว่างรับผู้ป่วยใหม่`);
+   else if(x.occ<=50&&x.staff>1&&!x.t.lr)push('info',nm,`ผู้ป่วย ≤ 50% ของเตียง (${f0(x.occ)}%)`,'พิจารณาลดอัตรากำลังตามเกณฑ์ของแผนก (คู่มือข้อ 6.1.5)');
+  }
+  if(n(r.dead))push('red',nm,`ผู้ป่วยเสียชีวิต ${n(r.dead)} ราย`,'ทบทวนเหตุการณ์ / รายงานตามลำดับขั้น');
+  if(n(r.escape))push('amber',nm,`ผู้ป่วยหนี ${n(r.escape)} ราย`,'ตรวจสอบระบบเฝ้าระวัง / แจ้งญาติ / บันทึกความเสี่ยง');
+  if(n(r.refuse))push('amber',nm,`ผู้ป่วยปฏิเสธการรักษา ${n(r.refuse)} ราย`,'ตรวจสอบการให้ข้อมูลและการลงนาม');
+  if(n(r.rb))push('amber',nm,`ห้องพิเศษชำรุด ${n(r.rb)} ห้อง`,'แจ้งงานซ่อมบำรุง — กระทบรายได้/การรับผู้ป่วย');
+ });
+ const E=sh.er;
+ if(n(E.dead))push('red','ER',`เสียชีวิตที่ ER ${n(E.dead)} ราย`,'ทบทวนเหตุการณ์');
+ if(n(E.cpr))push('amber','ER',`CPR ${n(E.cpr)} ราย`,n(E.ett)?`ใส่ท่อช่วยหายใจ ${n(E.ett)} ราย`:'');
+ if(n(E.referOut)>=3)push('amber','ER',`Refer ออก ${n(E.referOut)} ราย`,'ตรวจสอบความพร้อมรถ/บุคลากรนำส่ง');
+ // แผนหมุนเวียนอัตรากำลัง (greedy)
+ needs.sort((a,b)=>b.x.pd-a.x.pd);donors.sort((a,b)=>b.s-a.s);
+ const moves=[];
+ needs.forEach(nd=>donors.forEach(d=>{if(!nd.rem||!d.s)return;const k=Math.min(nd.rem,d.s);moves.push({from:d.x.u.name,to:nd.x.u.name,k});d.s-=k;nd.rem-=k}));
+ const unmet=needs.filter(z=>z.rem>0),unmetN=sum(unmet,'rem');
+ // ประเด็นจากการเยี่ยมตรวจ
+ const badChecks=[];CHECKS.forEach(g=>g.items.forEach(([k,lab])=>{const c=sh.checks[k];if(c&&c.s==='issue')badChecks.push({g:g.g,lab,note:c.note||''})}));
+ const decisions=sh.issues.filter(i=>i.dtype!=='info').sort((a,b)=>n(b.sev)-n(a.sev));
+ const infos=sh.issues.filter(i=>i.dtype==='info').sort((a,b)=>n(b.sev)-n(a.sev));
+ const autoDec=unmetN>0?{title:`อัตรากำลังไม่เพียงพอ ขาด RN ประมาณ ${unmetN} คน หลังหมุนเวียนภายในแล้ว`,detail:unmet.map(z=>`${z.x.u.name} (PD ${f0(z.x.pd)}%) ขาด ${z.rem} คน`).join(', '),
+  options:['อนุมัติเรียกเจ้าหน้าที่ On-call / OT เพิ่ม '+unmetN+' คน','ให้หมุนเวียนภายในเท่าที่ทำได้ และเฝ้าระวังต่อ','จำกัดการรับผู้ป่วยใหม่ / ประสานส่งต่อ (กรณีจำเป็น)']}:null;
+ const nRed=alerts.filter(a=>a.lvl==='red').length,nAmb=alerts.filter(a=>a.lvl==='amber').length;
+ const urgent=sh.issues.filter(i=>n(i.sev)>=4&&i.status!=='ปิดแล้ว').length;
+ const level=(decisions.length||autoDec||nRed||urgent)?'red':(nAmb||badChecks.length||infos.length)?'amber':'green';
+ return{rows,tot,alerts,moves,needs,unmet,unmetN,autoDec,badChecks,decisions,infos,level,nRed,nAmb};
+}
+
+/* ===================== Render: แท็บ 1 ข้อมูลเวร ===================== */
+function renderShift(){
+ const sh=cur(),S=DB.settings;
+ const ipdU=sh.units.map((u,i)=>[u,i]).filter(([u])=>TYPES[u.type]?.ipd),opU=sh.units.map((u,i)=>[u,i]).filter(([u])=>!TYPES[u.type]?.ipd);
+ const W=id=>`wards.${id}`;
+ const ipdRows=ipdU.map(([u,i])=>{const b=P(W(u.id));return`<tr>
+  <td><b>${esc(u.name)}</b></td><td>${num(P(`units.${i}.beds`))}</td>
+  ${[0,1,2,3,4].map(j=>`<td>${num(`${b}.c.${j}`)}</td>`).join('')}
+  <td class="calc" data-c="${u.id}.N"></td><td class="calc" data-c="${u.id}.empty"></td>
+  ${['adm','tin','dead','rf','dc','tout','refuse','escape'].map(k=>`<td>${num(`${b}.${k}`)}</td>`).join('')}
+  <td class="calc" data-c="${u.id}.recv"></td>
+  ${['rn','emt','pn','na'].map(k=>`<td>${num(`${b}.${k}`)}</td>`).join('')}
+  <td class="calc" data-c="${u.id}.nh"></td><td class="calc" data-c="${u.id}.pd"></td><td class="calc" data-c="${u.id}.occ"></td><td class="calc" data-c="${u.id}.btor"></td>
+  ${['rh','ru','rb'].map(k=>`<td>${num(`${b}.${k}`)}</td>`).join('')}
+  <td>${txt(`${b}.note`,'class="wide"')}</td></tr>`}).join('');
+ const opRows=opU.map(([u])=>{const b=P(W(u.id));return`<tr><td><b>${esc(u.name)}</b></td>
+  ${[0,1,2,3,4].map(j=>`<td>${num(`${b}.c.${j}`)}</td>`).join('')}<td class="calc" data-c="${u.id}.N"></td>
+  ${['rn','emt','pn','na'].map(k=>`<td>${num(`${b}.${k}`)}</td>`).join('')}
+  <td class="calc" data-c="${u.id}.nh"></td><td class="calc" data-c="${u.id}.pd"></td><td>${txt(`${b}.note`,'class="wide"')}</td></tr>`}).join('');
+ const F=(lab,p)=>L(lab,num(P(p)));
+ $('#tab-shift').innerHTML=`
+ <div class="card"><h2>ข้อมูลเวร</h2><div class="grid">
+  ${L('วันที่',`<input type="date" data-k="${P('date')}" value="${esc(sh.date)}" data-r="1">`)}
+  ${L('เวร',sel(P('shift'),Object.keys(SHIFTS),'data-r="1"'))}
+  ${L('ผู้ตรวจการ (ชื่อ-สกุล)',txt(P('supervisor'),'placeholder="เช่น นายทวี แสนสนอง" data-r="0"'))}
+  ${L('ตำแหน่ง',txt(P('supTitle')))}
+ </div><h3>แพทย์เวร</h3><div class="grid">
+  ${L('แพทย์เวร ER',txt(P('doctors.er')))}${L('EP',txt(P('doctors.ep')))}${L('แพทย์เวรผู้ป่วยในชาย',txt(P('doctors.ipdM')))}${L('แพทย์เวรผู้ป่วยในหญิง',txt(P('doctors.ipdF')))}${L('แพทย์เวรผู้ป่วยนอก',txt(P('doctors.opd')))}
+ </div></div>
+
+ <div class="card"><h2>หอผู้ป่วยใน — ยอดผู้ป่วย ภาระงาน และอัตรากำลัง</h2>
+ <p class="mut">กรอกจำนวนผู้ป่วยแยกตามประเภท 1-5 (ยกไป) · ระบบคำนวณ คงพยาบาล, NHPPD, Productivity, อัตราครองเตียง, BTOR อัตโนมัติด้วยสูตรเดียวกับแบบฟอร์ม Excel · <span class="pill pd-ok">เหมาะสม 90-110 (ICU 70-90)</span> <span class="pill pd-hi">ภาระงานสูง</span> <span class="pill pd-lo">กำลังคนเกิน</span></p>
+ <div class="tw"><table>
+  <thead><tr><th rowspan="2">หอผู้ป่วย</th><th rowspan="2">เตียง</th><th colspan="5">ประเภทผู้ป่วย (ยกไป)</th><th rowspan="2">คง</th><th rowspan="2">ว่าง</th><th colspan="2">รับ</th><th colspan="6">จำหน่าย</th><th rowspan="2">ยอด<br>รับมา</th><th colspan="4">เจ้าหน้าที่</th><th rowspan="2">NHPPD</th><th rowspan="2">Produc-<br>tivity %</th><th rowspan="2">ครอง<br>เตียง %</th><th rowspan="2">BTOR<br>%</th><th colspan="3">ห้องพิเศษ</th><th rowspan="2">หมายเหตุ</th></tr>
+  <tr><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>ใหม่</th><th>ย้ายเข้า</th><th>ตาย</th><th>R/F</th><th>D/C</th><th>ย้ายออก</th><th>ปฏิเสธ</th><th>หนี</th><th>RN</th><th>EMT</th><th>PN</th><th>NA</th><th>มี</th><th>ใช้</th><th>ชำรุด</th></tr></thead>
+  <tbody>${ipdRows}</tbody>
+  <tfoot><tr id="ipdTot"></tr></tfoot>
+ </table></div></div>
+
+ <div class="card"><h2>ER / OPD / คลินิก — ภาระงานและอัตรากำลัง</h2>
+ <p class="mut">ER: ประเภท 1-5 = ระดับ Triage (น้ำหนัก 4, 2.5, 1.2, 1, 0.5 ชม.) · OPD/ARI: น้ำหนัก 0.5, 0.25, 1.8, 2.5, 4 ชม.</p>
+ <div class="tw"><table><thead><tr><th>หน่วยงาน</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>รวม</th><th>RN</th><th>EMT</th><th>PN</th><th>NA</th><th>NHPPD</th><th>Productivity %</th><th>หมายเหตุ</th></tr></thead><tbody>${opRows}</tbody></table></div></div>
+
+ <div class="two">
+ <div class="card"><h2>ER</h2><div class="grid">${F('รับ Refer (ราย)','er.referIn')}${F('Refer ไป (ราย)','er.referOut')}${F('Admit (ราย)','er.admit')}${F('EMS (ครั้ง)','er.ems')}${F('FR (ครั้ง)','er.fr')}${F('CPR (ราย)','er.cpr')}${F('ETT (ราย)','er.ett')}${F('Dead (ราย)','er.dead')}</div></div>
+ <div class="card"><h2>OR / ห้องคลอด</h2><div class="grid">${F('ผ่าตัดทั้งหมด (ราย)','or.total')}${F('C/S (case)','or.cs')}${F('Ortho (case)','or.ortho')}${F('Sx (ราย)','or.sx')}${F('สูติ-นรีเวชกรรม','or.obgyn')}${F('ENT (ราย)','or.ent')}</div>
+  <h3>คลอดทั้งหมด <span class="mut">(นำไปรวมภาระงานห้องคลอด)</span></h3><div class="grid">${F('ND','lr.nd')}${F('C/S','lr.cs')}${F('V/E','lr.ve')}</div></div>
+ </div>
+ <div class="card"><h2>ตรวจรักษาคลินิกนอกเวลาราชการ</h2><div class="grid">${F('Admit','clinic.admit')}${F('Med','clinic.med')}${F('Surg.','clinic.surg')}${F('Ped','clinic.ped')}${F('นรีเวช','clinic.gyn')}${F('ARI','clinic.ari')}${F('ATK (+)','clinic.atk')}</div></div>
+ <div class="row no-print"><button class="btn" onclick="go('checks')">ถัดไป: การเยี่ยมตรวจ →</button></div>`;
+ refreshCalc();
+}
+function refreshCalc(){
+ const sh=cur(),A=analyze(sh);
+ if(TAB==='shift'){
+  A.rows.forEach(x=>{const id=x.u.id,set=(k,v,cls)=>{const el=document.querySelector(`[data-c="${id}.${k}"]`);if(el){el.textContent=v;if(cls!==undefined)el.className='calc '+cls}};
+   set('N',x.N);set('empty',x.empty??'–');set('recv',x.t.ipd?x.recv:'–');set('nh',x.N?f2(x.nh):'–');set('pd',(x.N||x.staff)?f1(x.pd):'–',pdCls(x));set('occ',f0(x.occ));set('btor',f1(x.btor))});
+  const T=A.tot,tr=$('#ipdTot');
+  if(tr)tr.innerHTML=`<th>รวมผู้ป่วยใน</th><th>${T.beds}</th>${T.c.map(v=>`<th>${v}</th>`).join('')}<th>${T.N}</th><th>${T.beds-T.N}</th><th colspan="2">${T.adm}</th><th colspan="6">${sum(A.rows.filter(x=>x.t.ipd),'out')}</th><th></th><th colspan="4">ทั้ง รพ. ${T.staff} คน</th><th>${f2(T.nh)}</th><th>เฉลี่ย ${f1(T.avgPD)}</th><th>${f0(T.occ)}</th><th></th><th>${T.rh}</th><th>${T.ru}</th><th>${T.rb}</th><th></th>`;
+ }
+ updateHeader(A);
+}
+function updateHeader(A){
+ const sh=cur(),S=DB.settings;A=A||analyze(sh);
+ const lv={red:'🔴 มีเรื่องต้องตัดสินใจ/เร่งด่วน',amber:'🟡 เฝ้าระวัง',green:'🟢 ปกติ'}[A.level];
+ $('#hdSub').textContent=`${S.hospital} · ${thDate(sh.date)} เวร${sh.shift} · ${lv}`;
+}
+
+/* ===================== Render: แท็บ 2 เยี่ยมตรวจ ===================== */
+function renderChecks(){
+ const sh=cur();
+ const row=([k,lab])=>{const c=sh.checks[k]||{};return`<div class="chk"><div>${esc(lab)}</div>
+  <div class="seg"><button class="${c.s==='ok'?'on ok':''}" onclick="setCheck('${k}','ok')">✓ ปกติ</button><button class="${c.s==='issue'?'on issue':''}" onclick="setCheck('${k}','issue')">⚠ พบประเด็น</button></div>
+  <div class="row" style="flex-wrap:nowrap">${txt(P(`checks.${k}.note`),`placeholder="รายละเอียด / หน่วยงานที่พบ" style="flex:1"`)}${c.s==='issue'?`<button class="btn o s" title="ส่งเป็นปัญหาเสนอ ผอ." onclick="checkToIssue('${k}')">→ ปัญหา</button>`:''}</div></div>`};
+ const done=CHECKS.reduce((a,g)=>a+g.items.filter(([k])=>sh.checks[k]?.s).length,0),all=CHECKS.reduce((a,g)=>a+g.items.length,0);
+ $('#tab-checks').innerHTML=`
+ <div class="card"><h2>การเยี่ยมตรวจตามระเบียบปฏิบัติ NUR-SP (ข้อ 6.1–6.4)</h2>
+ <p class="mut">ตรวจแล้ว ${done}/${all} รายการ · กด "พบประเด็น" แล้วกด "→ ปัญหา" เพื่อส่งไปยังรายการปัญหาที่เสนอ ผอ.</p>
+ ${L('หน่วยงานที่เยี่ยมตรวจในเวรนี้',txt(P('checkWard'),'placeholder="เช่น ทุกหอผู้ป่วย, ER, OR, LR, OPD, ไตเทียม"'))}
+ ${CHECKS.map(g=>`<h3>${g.g}</h3>${g.items.map(row).join('')}`).join('')}
+ <div class="row no-print" style="margin-top:10px"><button class="btn o s" onclick="allOk()">ตั้งรายการที่ยังไม่ตรวจเป็น "ปกติ" ทั้งหมด</button></div></div>
+ <div class="card"><h2>6.3 การตรวจเยี่ยมคุณภาพบริการ 3P Safety (ประเด็นประจำเดือน)</h2><div class="grid">${L('ประเด็นที่ตรวจเยี่ยม',sel(P('qTopic'),['',...QTOPICS]))}</div>
+ ${L('ผลการตรวจเยี่ยม / โอกาสพัฒนา',area(P('qNote'),'สรุปสิ่งที่พบ จุดเด่น โอกาสพัฒนา'))}</div>
+ <div class="row no-print"><button class="btn o" onclick="go('shift')">← ข้อมูลเวร</button><button class="btn" onclick="go('issues')">ถัดไป: ปัญหา/เหตุการณ์ →</button></div>`;
+}
+function setCheck(k,s){const sh=cur();sh.checks[k]=sh.checks[k]||{};sh.checks[k].s=sh.checks[k].s===s?'':s;persist();renderChecks();updateHeader()}
+function allOk(){const sh=cur();CHECKS.forEach(g=>g.items.forEach(([k])=>{sh.checks[k]=sh.checks[k]||{};if(!sh.checks[k].s)sh.checks[k].s='ok'}));persist();renderChecks();updateHeader()}
+function checkToIssue(k){const sh=cur(),it=CHECKS.flatMap(g=>g.items.map(i=>[...i,g.g])).find(i=>i[0]===k);
+ const cat=k==='staffing'?'อัตรากำลัง':['equip','clean','worksafe'].includes(k)?'อุปกรณ์ / สิ่งแวดล้อม':['safety','satisf','selfcare','suffer','inform'].includes(k)?'ผู้ป่วย / การรักษา':'อื่นๆ';
+ sh.issues.push(newIssue({cat,title:`${it[1]} (${it[2]})`,detail:sh.checks[k]?.note||''}));persist();go('issues')}
+
+/* ===================== Render: แท็บ 3 ปัญหา ===================== */
+function newIssue(o={}){return{id:uid(),cat:'อื่นๆ',ward:'',title:'',detail:'',action:'',sev:2,dtype:'info',options:'',recommend:'',status:'แก้ไขแล้วในเวร',dirDec:'',dirNote:'',...o}}
+function issueCard(i,idx,base){
+ const p=k=>`${base}.${idx}.${k}`,need=i.dtype!=='info',sv=SEV[i.sev]||SEV[2];
+ return`<div class="card issue sv${i.sev}">
+ <div class="row" style="justify-content:space-between"><b>ปัญหา #${idx+1} <span class="pill ${sv[1]}">${sv[0]}</span> ${need?'<span class="pill p-red">เสนอ ผอ.</span>':''}</b>
+ <button class="btn r s no-print" onclick="delIssue(${idx})">ลบ</button></div>
+ <div class="grid" style="margin-top:6px">
+  ${L('หัวข้อปัญหา *',txt(p('title'),'placeholder="สั้น กระชับ เช่น อายุรกรรมชาย RN ไม่พอ"'))}
+  ${L('ประเภท',sel(p('cat'),CATS))}
+  ${L('หน่วยงาน',txt(p('ward'),'list="wardList"'))}
+  ${L('ระดับความรุนแรง',sel(p('sev'),Object.entries(SEV).map(([k,v])=>[k,k+' - '+v[0]]),'data-r="1"'))}
+  ${L('ต้องการจาก ผอ.',sel(p('dtype'),Object.entries(DTYPE),'data-r="1"'))}
+  ${L('สถานะ',sel(p('status'),STATUS))}
+ </div>
+ ${n(i.sev)>=4?'<p class="pill p-red" style="margin:8px 0">⚠ เหตุการณ์รุนแรง/ฉุกเฉิน — ต้องรายงานผู้อำนวยการทันที (ระเบียบปฏิบัติข้อ 7.2)</p>':''}
+ <div class="two" style="margin-top:6px">
+  ${L('รายละเอียด / ข้อเท็จจริง',area(p('detail'),'เกิดอะไร ที่ไหน เมื่อไร ผลกระทบ'))}
+  ${L('การแก้ไขที่ดำเนินการแล้วในเวร',area(p('action'),'สิ่งที่ผู้ตรวจการทำไปแล้ว ประสานใคร'))}
+ </div>
+ ${need?`<div class="two">${L('ทางเลือกให้ ผอ. พิจารณา (บรรทัดละ 1 ทางเลือก)',area(p('options'),'เช่น\nอนุมัติ OT 1 คน\nย้าย RN จากกุมารฯ 1 คน'))}
+  ${L('ข้อเสนอของผู้ตรวจการ (ทางเลือกที่แนะนำ + เหตุผล)',area(p('recommend'),'แนะนำทางเลือกที่ ... เพราะ ...'))}</div>`:''}
+ </div>`}
+function renderIssues(){
+ const sh=cur(),A=analyze(sh);
+ const sugg=A.alerts.filter(a=>a.lvl!=='info');
+ $('#tab-issues').innerHTML=`
+ <datalist id="wardList">${sh.units.map(u=>`<option value="${esc(u.name)}">`).join('')}</datalist>
+ ${sugg.length?`<div class="card no-print"><h2>ระบบตรวจพบจากข้อมูลเวร (${sugg.length})</h2><p class="mut">กด "+ เพิ่มเป็นปัญหา" เพื่อบันทึกการแก้ไข หรือเสนอ ผอ.</p>
+  ${sugg.map((a,j)=>`<div class="al"><span class="pill ${a.lvl==='red'?'p-red':'p-amb'}">${a.lvl==='red'?'สูง':'เฝ้าระวัง'}</span><div style="flex:1"><b>${esc(a.ward)}</b> — ${esc(a.title)}<div class="mut">${esc(a.detail)}</div></div><button class="btn o s" onclick="alertToIssue(${j})">+ เพิ่มเป็นปัญหา</button></div>`).join('')}</div>`:''}
+ ${sh.issues.map((i,idx)=>issueCard(i,idx,P('issues'))).join('')||'<div class="card mut">ยังไม่มีปัญหา/เหตุการณ์ในเวรนี้</div>'}
+ <div class="row no-print" style="margin-bottom:14px"><button class="btn" onclick="addIssue()">+ เพิ่มปัญหา / เหตุการณ์</button></div>
+ <div class="card"><h2>สรุปภาพรวม / ข้อเสนอแนะของผู้ตรวจการ</h2>${area(P('note'),'สรุปสั้นๆ ที่อยากให้ ผอ. ทราบ (จะแสดงในหน้าสรุป)')}</div>
+ <div class="row no-print"><button class="btn o" onclick="go('checks')">← การเยี่ยมตรวจ</button><button class="btn" onclick="go('summary')">ดูสรุปเสนอ ผอ. →</button></div>`;
+}
+function addIssue(){cur().issues.push(newIssue());persist();renderIssues();window.scrollTo(0,document.body.scrollHeight)}
+function delIssue(i){if(!confirm('ลบปัญหานี้?'))return;cur().issues.splice(i,1);persist();renderIssues();updateHeader()}
+function alertToIssue(j){const A=analyze(cur()),a=A.alerts.filter(a=>a.lvl!=='info')[j];
+ const staff=/Productivity|เจ้าหน้าที่/.test(a.title);
+ const mv=A.moves.filter(m=>m.to===a.ward).map(m=>`ย้าย RN ${m.k} คน จาก ${m.from}`);
+ cur().issues.push(newIssue({cat:staff?'อัตรากำลัง':/ชำรุด/.test(a.title)?'อุปกรณ์ / สิ่งแวดล้อม':/เตียง/.test(a.title)?'ผู้ป่วย / การรักษา':'อุบัติการณ์ / ความเสี่ยง / ความคลาดเคลื่อน',
+  ward:a.ward,title:`${a.ward}: ${a.title}`,detail:a.detail,sev:a.lvl==='red'?3:2,action:mv.length?mv.join(', '):'',status:'รอดำเนินการ'}));
+ persist();renderIssues();updateHeader()}
+
+/* ===================== Render: แท็บ 4 สรุปเสนอ ผอ. ===================== */
+function decBlock(i,k){
+ const opts=String(i.options||'').split('\n').map(s=>s.trim()).filter(Boolean),sv=SEV[i.sev]||SEV[2];
+ return`<div class="dec"><h4>${k}. ${esc(i.title||'(ไม่มีหัวข้อ)')} <span class="pill ${sv[1]}">${sv[0]}</span> <span class="pill p-gry">${esc(DTYPE[i.dtype]||'')}</span></h4>
+ <div class="mut">${esc(i.cat)}${i.ward?' · '+esc(i.ward):''}</div>
+ ${i.detail?`<div><b>ข้อเท็จจริง:</b> ${esc(i.detail)}</div>`:''}
+ ${i.action?`<div><b>ดำเนินการแล้ว:</b> ${esc(i.action)}</div>`:''}
+ ${opts.length?`<div><b>ทางเลือก:</b><ol class="opt">${opts.map(o=>`<li>${esc(o)}</li>`).join('')}</ol></div>`:''}
+ ${i.recommend?`<div style="background:var(--pri2);padding:4px 8px;border-radius:6px"><b>ข้อเสนอผู้ตรวจการ:</b> ${esc(i.recommend)}</div>`:''}
+ <div class="box"><span>☐ อนุมัติ</span><span>☐ ไม่อนุมัติ</span><span>☐ รับทราบ</span><span>☐ อื่นๆ ......................................................</span></div></div>`}
+function renderSummary(){
+ const sh=cur(),S=DB.settings,A=analyze(sh),T=A.tot;
+ const lv={red:['st-red','var(--red)','มีเรื่องต้องให้ ผอ. ตัดสินใจ / เร่งด่วน'],amber:['st-amber','var(--amb)','สถานการณ์เฝ้าระวัง — แจ้งเพื่อทราบ'],green:['st-green','var(--grn)','สถานการณ์ปกติ']}[A.level];
+ const nDec=A.decisions.length+(A.autoDec?1:0);
+ const wardTbl=A.rows.filter(x=>x.N||x.staff).map(x=>`<tr><td>${esc(x.u.name)}</td><td>${x.t.ipd?`${x.N}/${x.beds}`:x.N}</td><td>${f0(x.occ)}</td><td>${n(x.r.rn)}/${n(x.r.emt)+n(x.r.pn)}/${n(x.r.na)}</td><td class="${pdCls(x)}"><b>${f0(x.pd)}</b></td><td class="${pdCls(x)}">${pdWord(x)}</td></tr>`).join('');
+ const E=sh.er,O=sh.or,Lr=sh.lr,C=sh.clinic,D=sh.doctors;
+ const al=A.alerts.filter(a=>a.lvl!=='info'),inf=A.alerts.filter(a=>a.lvl==='info');
+ $('#tab-summary').innerHTML=`<div class="print">
+ <div class="row no-print" style="margin-bottom:12px"><button class="btn" onclick="window.print()">🖨 พิมพ์ / บันทึก PDF</button><button class="btn o" onclick="copyText()">📋 คัดลอกข้อความส่ง LINE</button><span class="mut">หน้านี้สร้างอัตโนมัติจากข้อมูลแท็บ 1-3</span></div>
+ <div class="only-print rpt-head"><div class="t1">รายงานสรุปเวรผู้ตรวจการพยาบาลนอกเวลาราชการ เสนอผู้อำนวยการ</div><div class="t2">กลุ่มงานการพยาบาล ${esc(S.hospital)} ${esc(S.province)} &nbsp;·&nbsp; ${thDate(sh.date)} เวร${esc(sh.shift)} (${SHIFTS[sh.shift]||''}) &nbsp;·&nbsp; หน้า ๑/๒</div><hr></div>
+ <div class="card" style="padding:10px 14px"><b>${thDate(sh.date)} · เวร${esc(sh.shift)} (${SHIFTS[sh.shift]||''})</b> · ผู้ตรวจการ: ${esc(sh.supervisor||'–')}
+  <div class="mut">แพทย์เวร ER: ${esc(D.er||'–')} · EP: ${esc(D.ep||'–')} · IPD ชาย: ${esc(D.ipdM||'–')} · IPD หญิง: ${esc(D.ipdF||'–')} · OPD: ${esc(D.opd||'–')}</div></div>
+ <div class="status ${lv[0]}"><div class="dot" style="background:${lv[1]}"></div><div><b>${lv[2]}</b><div>เรื่องเสนอพิจารณา ${nDec} เรื่อง · ประเด็นเร่งด่วน ${A.nRed} · เฝ้าระวัง ${A.nAmb} · ปัญหาที่บันทึก ${sh.issues.length}</div></div></div>
+
+ <div class="card"><h2>① เรื่องเสนอ ผอ. เพื่อพิจารณา / ตัดสินใจ</h2>
+ ${A.autoDec?decBlock({title:A.autoDec.title,cat:'อัตรากำลัง (ระบบคำนวณจาก Productivity)',detail:A.autoDec.detail,action:A.moves.length?'หมุนเวียนภายใน: '+A.moves.map(m=>`${m.from} → ${m.to} ${m.k} คน`).join(', '):'ไม่มีหน่วยที่หมุนเวียนได้',options:A.autoDec.options.join('\n'),sev:3,dtype:'approve'},'A'):''}
+ ${A.decisions.map((i,k)=>decBlock(i,k+1)).join('')}
+ ${!nDec?'<p class="mut">— ไม่มีเรื่องที่ต้องตัดสินใจในเวรนี้ —</p>':''}</div>
+
+ <div class="kpis">
+  <div class="kpi"><div class="v">${T.N}<small style="font-size:14px">/${T.beds}</small></div><div class="l">ผู้ป่วยใน / เตียง</div></div>
+  <div class="kpi"><div class="v">${f0(T.occ)}%</div><div class="l">อัตราครองเตียง</div></div>
+  <div class="kpi"><div class="v">${f0(T.avgPD)}%</div><div class="l">Productivity เฉลี่ย (เกณฑ์ 90-110)</div></div>
+  <div class="kpi"><div class="v">${T.c[3]+T.c[4]}</div><div class="l">ผู้ป่วยหนัก (ประเภท 4-5)</div></div>
+  <div class="kpi"><div class="v">${T.staff}</div><div class="l">เจ้าหน้าที่ RN ${T.rn} · EMT ${T.emt} · PN ${T.pn} · NA ${T.na}</div></div>
+  <div class="kpi"><div class="v">${T.erN}</div><div class="l">ผู้รับบริการ ER · Refer ไป ${n(E.referOut)}</div></div>
+ </div>
+
+ <div class="two">
+ <div class="card"><h2>② สถานะอัตรากำลังรายหน่วย</h2><div class="tw"><table><thead><tr><th>หน่วยงาน</th><th>ผู้ป่วย</th><th>ครองเตียง%</th><th>RN/EMT+PN/NA</th><th>PD%</th><th>สถานะ</th></tr></thead><tbody>${wardTbl||'<tr><td colspan="6">ยังไม่มีข้อมูล</td></tr>'}</tbody></table></div>
+  ${A.moves.length?`<h3>ข้อเสนอการหมุนเวียนอัตรากำลัง</h3>${A.moves.map(m=>`<div class="al">↪ <div>ย้าย RN <b>${m.k}</b> คน จาก <b>${esc(m.from)}</b> ไป <b>${esc(m.to)}</b></div></div>`).join('')}<p class="mut">*คำนวณจากภาระงาน ให้พิจารณาทักษะ/สมรรถนะของบุคลากรประกอบ</p>`:''}</div>
+ <div class="card"><h2>③ ประเด็นสำคัญ / เฝ้าระวัง</h2>
+  ${al.map(a=>`<div class="al"><span class="pill ${a.lvl==='red'?'p-red':'p-amb'}">${a.lvl==='red'?'สูง':'เฝ้าระวัง'}</span><div><b>${esc(a.ward)}</b> — ${esc(a.title)}<div class="mut">${esc(a.detail)}</div></div></div>`).join('')||'<p class="mut">ไม่มี</p>'}
+  ${A.infos.length?`<h3>แจ้งเพื่อทราบ</h3>${A.infos.map(i=>`<div class="al"><span class="pill ${(SEV[i.sev]||SEV[2])[1]}">${(SEV[i.sev]||SEV[2])[0]}</span><div><b>${esc(i.title)}</b> <span class="mut">(${esc(i.status)})</span><div class="mut">${esc(i.detail)}${i.action?' · ดำเนินการ: '+esc(i.action):''}</div></div></div>`).join('')}`:''}
+  ${A.badChecks.length?`<h3>ผลการเยี่ยมตรวจที่พบประเด็น</h3>${A.badChecks.map(b=>`<div class="al">⚠ <div><b>${esc(b.lab)}</b> <span class="mut">${esc(b.g)}</span><div class="mut">${esc(b.note)}</div></div></div>`).join('')}`:''}
+  ${inf.length?`<details><summary class="mut">ข้อมูลประกอบอื่น (${inf.length})</summary>${inf.map(a=>`<div class="al"><span class="pill p-blu">ข้อมูล</span><div><b>${esc(a.ward)}</b> — ${esc(a.title)}<div class="mut">${esc(a.detail)}</div></div></div>`).join('')}</details>`:''}
+ </div></div>
+
+ <div class="only-print rpt-head mini pb2"><div class="t2">รายงานสรุปเวรผู้ตรวจการพยาบาล · ${esc(S.hospital)} · ${thDate(sh.date)} เวร${esc(sh.shift)} &nbsp;·&nbsp; หน้า ๒/๒</div><hr></div>
+ <div class="card"><h2>④ บริการสำคัญในเวร</h2><div class="tw"><table><tbody>
+  <tr><td><b>ER</b></td><td>รับ Refer ${n(E.referIn)}</td><td>Refer ไป ${n(E.referOut)}</td><td>Admit ${n(E.admit)}</td><td>EMS ${n(E.ems)}</td><td>FR ${n(E.fr)}</td><td>CPR ${n(E.cpr)}</td><td>ETT ${n(E.ett)}</td><td>Dead ${n(E.dead)}</td></tr>
+  <tr><td><b>OR</b></td><td>รวม ${n(O.total)}</td><td>C/S ${n(O.cs)}</td><td>Ortho ${n(O.ortho)}</td><td>Sx ${n(O.sx)}</td><td>สูติ-นรีเวช ${n(O.obgyn)}</td><td>ENT ${n(O.ent)}</td><td colspan="2"></td></tr>
+  <tr><td><b>คลอด</b></td><td>รวม ${n(Lr.nd)+n(Lr.cs)+n(Lr.ve)}</td><td>ND ${n(Lr.nd)}</td><td>C/S ${n(Lr.cs)}</td><td>V/E ${n(Lr.ve)}</td><td colspan="4"></td></tr>
+  <tr><td><b>คลินิกนอกเวลา</b></td><td>Admit ${n(C.admit)}</td><td>Med ${n(C.med)}</td><td>Surg ${n(C.surg)}</td><td>Ped ${n(C.ped)}</td><td>นรีเวช ${n(C.gyn)}</td><td>ARI ${n(C.ari)}</td><td>ATK+ ${n(C.atk)}</td><td></td></tr>
+  <tr><td><b>ผู้ป่วยใน</b></td><td>รับใหม่/ย้ายเข้า ${T.adm}</td><td>D/C ${T.dc}</td><td>R/F ${T.rf}</td><td>Dead ${T.dead}</td><td>ห้องพิเศษ ${T.ru}/${T.rh}</td><td>ชำรุด ${T.rb}</td><td colspan="2"></td></tr>
+ </tbody></table></div>
+ ${sh.qTopic?`<p><b>ประเด็นคุณภาพ 3P Safety:</b> ${esc(sh.qTopic)} — ${esc(sh.qNote||'')}</p>`:''}
+ ${sh.note?`<p><b>สรุป/ข้อเสนอแนะผู้ตรวจการ:</b> ${esc(sh.note)}</p>`:''}</div>
+
+ <div class="card"><b>ข้อสั่งการผู้อำนวยการ:</b><div style="border-bottom:1px dotted #999;height:28px"></div><div style="border-bottom:1px dotted #999;height:28px"></div>
+ <div class="sig"><div>(${esc(sh.supervisor||'..............................')})<br>${esc(sh.supTitle||'')}<br>พยาบาลเวรตรวจการ</div><div>(${esc(S.headNurse)})<br>${esc(S.headNurseTitle)}</div><div>(${esc(S.director)})<br>${esc(S.directorTitle)}</div></div></div>
+ </div>`;
+}
+function lineText(){
+ const sh=cur(),S=DB.settings,A=analyze(sh),T=A.tot,E=sh.er;
+ const lv={red:'🔴 มีเรื่องต้องตัดสินใจ',amber:'🟡 เฝ้าระวัง',green:'🟢 ปกติ'}[A.level];
+ let t=`📋 สรุปเวรตรวจการ ${S.hospital}\n${thDate(sh.date)} เวร${sh.shift} (${SHIFTS[sh.shift]||''})\nผู้ตรวจการ: ${sh.supervisor||'-'}\nสถานะ: ${lv}\n`;
+ const decs=[...(A.autoDec?[{title:A.autoDec.title,options:A.autoDec.options.join('\n'),done:A.moves.length?A.moves.map(m=>`${m.from}→${m.to} ${m.k} คน`).join(', '):''}]:[]),...A.decisions];
+ const TL='กขคงจฉชซฌญ';
+ if(decs.length){t+=`\n▶ เรื่องเสนอ ผอ. พิจารณา (${decs.length})\n`;decs.forEach((d,i)=>{t+=`${i+1}. ${d.title}\n`;if(d.done)t+=`   🔄 หมุนเวียนภายในแล้ว: ${d.done}\n`;String(d.options||'').split('\n').filter(s=>s.trim()).forEach((o,j)=>t+=`   ${TL[j]||'-'}) ${o.trim()}\n`);if(d.recommend)t+=`   ✅ ข้อเสนอ: ${d.recommend}\n`})}
+ t+=`\n▶ ภาพรวม\nผู้ป่วยใน ${T.N}/${T.beds} เตียง (${f0(T.occ)}%) · PD เฉลี่ย ${f0(T.avgPD)}%\nประเภท 4-5: ${T.c[3]+T.c[4]} ราย · จนท. ${T.staff} คน\nER ${T.erN} ราย · Refer ไป ${n(E.referOut)} · CPR ${n(E.cpr)} · Dead ${n(E.dead)+T.dead}\n`;
+ const al=A.alerts.filter(a=>a.lvl!=='info');if(al.length){t+=`\n▶ ประเด็นสำคัญ\n`;al.forEach(a=>t+=`• ${a.ward}: ${a.title}\n`)}
+ if(A.infos.length){t+=`\n▶ แจ้งเพื่อทราบ\n`;A.infos.forEach(i=>t+=`• ${i.title} (${i.status})\n`)}
+ if(sh.note)t+=`\n📝 ${sh.note}\n`;
+ return t;
+}
+function copyText(){const t=lineText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('คัดลอกแล้ว — วางใน LINE ได้ทันที')).catch(()=>prompt('คัดลอกข้อความนี้:',t))}
+
+/* ===================== Render: แท็บ 5 ประวัติ & ติดตาม ===================== */
+function renderHistory(){
+ const list=Object.values(DB.shifts).sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift));
+ const an=list.map(s=>({s,A:analyze(s)}));
+ const rows=an.map(({s,A})=>`<tr><td><a href="#" onclick="openShift('${s.id}');return false">${thShort(s.date)} ${esc(s.shift)}</a></td><td>${esc(s.supervisor||'–')}</td><td>${A.tot.N}/${A.tot.beds}</td><td>${f0(A.tot.occ)}</td><td>${f0(A.tot.avgPD)}</td><td>${s.issues.length}</td><td>${A.decisions.length+(A.autoDec?1:0)}</td><td><span class="pill ${{red:'p-red',amber:'p-amb',green:'p-grn'}[A.level]}">${{red:'ตัดสินใจ',amber:'เฝ้าระวัง',green:'ปกติ'}[A.level]}</span></td><td><button class="btn r s" onclick="delShift('${s.id}')">ลบ</button></td></tr>`).join('');
+ const open=[];list.forEach(s=>s.issues.forEach((i,idx)=>{if(i.status!=='ปิดแล้ว')open.push({s,i,idx})}));
+ const tr=open.map(({s,i,idx})=>{const b=`shifts.${s.id}.issues.${idx}`;return`<tr><td>${thShort(s.date)}</td><td style="text-align:left;white-space:normal;min-width:200px"><b>${esc(i.title||'–')}</b><div class="mut">${esc(i.ward)} · ${esc(DTYPE[i.dtype])}</div></td><td><span class="pill ${(SEV[i.sev]||SEV[2])[1]}">${(SEV[i.sev]||SEV[2])[0]}</span></td><td>${sel(b+'.status',STATUS)}</td><td>${sel(b+'.dirDec',DIRDEC.map(d=>[d,d||'— ยังไม่มี —']))}</td><td>${txt(b+'.dirNote','placeholder="ข้อสั่งการ / ผลติดตาม" style="width:220px"')}</td></tr>`}).join('');
+ // trend
+ const tr14=an.slice(0,20).reverse();let svg='';
+ if(tr14.length>1){const Wd=700,H=180,pad=30,mx=Math.max(130,...tr14.map(z=>Math.min(250,z.A.tot.avgPD)),...tr14.map(z=>z.A.tot.occ));
+  const X=i=>pad+i*(Wd-pad*2)/(tr14.length-1),Y=v=>H-pad-Math.min(v,mx)/mx*(H-pad*1.6);
+  const line=(k,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${tr14.map((z,i)=>X(i)+','+Y(z.A.tot[k])).join(' ')}"/>`+tr14.map((z,i)=>`<circle cx="${X(i)}" cy="${Y(z.A.tot[k])}" r="3.5" fill="${c}"><title>${thShort(z.s.date)} ${f0(z.A.tot[k])}%</title></circle>`).join('');
+  svg=`<svg viewBox="0 0 ${Wd} ${H}" style="width:100%;max-width:${Wd}px">
+  <rect x="${pad}" y="${Y(110)}" width="${Wd-pad*2}" height="${Y(90)-Y(110)}" fill="#dcfce7"/><text x="${pad+4}" y="${Y(110)+12}" font-size="11" fill="#15803d">PD เกณฑ์ 90-110</text>
+  ${[0,50,100,150,200].filter(v=>v<=mx).map(v=>`<line x1="${pad}" x2="${Wd-pad}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e8f0"/><text x="2" y="${Y(v)+4}" font-size="10" fill="#64748b">${v}</text>`).join('')}
+  ${line('avgPD','#0f766e')}${line('occ','#d97706')}
+  ${tr14.map((z,i)=>`<text x="${X(i)}" y="${H-8}" font-size="10" text-anchor="middle" fill="#64748b">${new Date(z.s.date+'T00:00:00').getDate()}</text>`).join('')}</svg>
+  <div class="mut"><span style="color:#0f766e">━ Productivity เฉลี่ย</span> &nbsp; <span style="color:#d97706">━ อัตราครองเตียง</span> (ล่าสุด ${tr14.length} เวร)</div>`}
+ $('#tab-history').innerHTML=`
+ <div class="card"><h2>ติดตามปัญหาที่ยังไม่ปิด (${open.length})</h2><p class="mut">บันทึกผลการตัดสินใจ/ข้อสั่งการของ ผอ. และปิดเรื่องเมื่อดำเนินการเสร็จ</p>
+ <div class="tw"><table><thead><tr><th>วันที่</th><th>ปัญหา</th><th>ระดับ</th><th>สถานะ</th><th>ผล ผอ.</th><th>ข้อสั่งการ/ติดตาม</th></tr></thead><tbody>${tr||'<tr><td colspan="6">ไม่มีปัญหาค้าง 🎉</td></tr>'}</tbody></table></div></div>
+ ${svg?`<div class="card"><h2>แนวโน้ม</h2>${svg}</div>`:''}
+ <div class="card"><h2>เวรที่บันทึกไว้ (${list.length})</h2><div class="tw"><table><thead><tr><th>วันที่/เวร</th><th>ผู้ตรวจการ</th><th>ผู้ป่วย/เตียง</th><th>ครองเตียง%</th><th>PD เฉลี่ย</th><th>ปัญหา</th><th>เสนอ ผอ.</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+ <div class="row" style="margin-top:10px"><button class="btn o s" onclick="exportCSV()">⬇ ส่งออกสรุปทุกเวร (CSV/Excel)</button></div></div>`;
+}
+function openShift(id){DB.cur=id;persist();fillShiftSel();go('summary')}
+function delShift(id){if(!confirm('ลบเวรนี้ถาวร?'))return;delete DB.shifts[id];if(DB.cur===id){const k=Object.keys(DB.shifts);if(k.length)DB.cur=k[0];else{const s=blankShift();DB.shifts[s.id]=s;DB.cur=s.id}}persist();fillShiftSel();renderHistory()}
+function exportCSV(){
+ const rows=[['วันที่','เวร','ผู้ตรวจการ','ผู้ป่วยใน','เตียง','ครองเตียง%','PD เฉลี่ย','ประเภท4-5','จนท.รวม','ER','Refer ไป','CPR','Dead','ปัญหา','เสนอ ผอ.','สถานะ']];
+ Object.values(DB.shifts).sort((a,b)=>a.date.localeCompare(b.date)).forEach(s=>{const A=analyze(s),T=A.tot;rows.push([s.date,s.shift,s.supervisor,T.N,T.beds,f1(T.occ),f1(T.avgPD),T.c[3]+T.c[4],T.staff,T.erN,n(s.er.referOut),n(s.er.cpr),T.dead+n(s.er.dead),s.issues.length,A.decisions.length+(A.autoDec?1:0),A.level])});
+ const csv='﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+ dl(new Blob([csv],{type:'text/csv'}),'สรุปเวรตรวจการ.csv')}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+/* ===================== Render: ตั้งค่า ===================== */
+function renderSettings(){
+ const S=DB.settings,sp=k=>`settings.${k}`;
+ $('#tab-settings').innerHTML=`
+ <div class="card"><h2>ข้อมูลหน่วยงาน / ผู้ลงนาม</h2><div class="grid">
+  ${L('ชื่อโรงพยาบาล',txt(sp('hospital')))}${L('จังหวัด',txt(sp('province')))}${L('ตำแหน่งผู้ตรวจการ (ค่าเริ่มต้น)',txt(sp('supTitle')))}
+  ${L('หัวหน้าพยาบาล',txt(sp('headNurse')))}${L('ตำแหน่ง',txt(sp('headNurseTitle')))}${L('ผู้อำนวยการ',txt(sp('director')))}${L('ตำแหน่ง',txt(sp('directorTitle')))}
+  ${L('ชม.ที่นับให้ PN ต่อคน (Excel เดิม = 0)',num(sp('pnCoef')))}
+ </div></div>
+ <div class="card"><h2>หอผู้ป่วย / หน่วยงาน (ใช้กับเวรที่สร้างใหม่)</h2>
+ <div class="tw"><table><thead><tr><th>ชื่อหน่วยงาน</th><th>จำนวนเตียง</th><th>ประเภทการคำนวณ</th><th></th></tr></thead><tbody>
+ ${S.wards.map((w,i)=>`<tr><td>${txt(sp(`wards.${i}.name`),'style="width:220px"')}</td><td>${num(sp(`wards.${i}.beds`))}</td><td>${sel(sp(`wards.${i}.type`),Object.entries(TYPES).map(([k,v])=>[k,v.label]))}</td><td><button class="btn r s" onclick="delWard(${i})">ลบ</button></td></tr>`).join('')}
+ </tbody></table></div>
+ <div class="row" style="margin-top:8px"><button class="btn o s" onclick="addWard()">+ เพิ่มหน่วยงาน</button><button class="btn o s" onclick="applyWards()">ใช้รายการนี้กับเวรปัจจุบันด้วย</button></div></div>
+ <div class="card"><h2>ข้อมูล</h2><p class="mut">ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้ ควรกด "สำรองข้อมูล" เป็นประจำ และใช้ไฟล์สำรองเพื่อย้ายไปเครื่องอื่น</p>
+ <div class="row"><button class="btn" onclick="backup()">⬇ สำรองข้อมูล (JSON)</button><label class="btn o" style="color:var(--pri);display:inline-block">⬆ นำเข้าข้อมูลสำรอง<input type="file" accept=".json" style="display:none" onchange="restore(this.files[0])"></label>
+ <button class="btn o" onclick="loadSample()">โหลดข้อมูลตัวอย่าง (เวรบ่าย 1 พ.ค. 2567)</button><button class="btn r" onclick="resetAll()">ล้างข้อมูลทั้งหมด</button></div></div>
+ <div class="card mut"><h2>สูตรที่ใช้ (ตามแบบฟอร์ม Excel เดิม)</h2>
+ NHPPD = Σ(จำนวนผู้ป่วยประเภท i × ชม.การพยาบาล i) ÷ จำนวนผู้ป่วย · ทั่วไป 1.5/3.5/5.5/7.5/10 ชม. · ICU 3.5/5.5/7.5/12.27/15.44 ชม.<br>
+ Productivity (IPD) = (NHPPD × ผู้ป่วย ÷ 3) × 100 ÷ [ (RN+1)×7 + EMT×3 + NA×2 ] · Stroke/ICU ไม่นับ NA · ห้องคลอดนับ NA ตั้งแต่เวรวันที่ ${thDate(LR_NA_FROM)} (เวรก่อนหน้าไม่นับ ตาม Excel เดิม) · ห้องคลอดบวกยอดคลอด × 6 ชม.<br>
+ Productivity (ER) = NHPPD × ผู้ป่วย × 100 ÷ [ RN×7 + EMT×7 + NA×2 ] · (OPD) = NHPPD × ผู้ป่วย × 100 ÷ [ (RN+1)×7 + EMT×3 ]<br>
+ อัตราครองเตียง = คง ÷ เตียง × 100 · BTOR = (รับใหม่+ตาย+R/F+D/C+ย้าย) ÷ เตียง × 100<br>
+ ค่าเหมาะสม Productivity 90-110% (ICU 70-90%) · ผู้ป่วย ≤ 50% ของเตียง → พิจารณาลดอัตรากำลัง (คู่มือข้อ 6.1.5)</div>`;
+}
+function addWard(){DB.settings.wards.push({id:'u'+uid(),name:'หน่วยงานใหม่',beds:0,type:'gen'});persist();renderSettings()}
+function delWard(i){if(!confirm('ลบหน่วยงานนี้ออกจากรายการ?'))return;DB.settings.wards.splice(i,1);persist();renderSettings()}
+function applyWards(){const sh=cur();sh.units=DB.settings.wards.map(w=>({...w}));sh.units.forEach(u=>{sh.wards[u.id]=sh.wards[u.id]||blankRow()});persist();alert('อัปเดตหน่วยงานของเวรปัจจุบันแล้ว')}
+function backup(){dl(new Blob([JSON.stringify(DB,null,1)],{type:'application/json'}),`backup-เวรตรวจการ-${todayISO()}.json`)}
+function restore(file){if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.settings||!d.shifts)throw 0;if(!confirm('นำเข้าจะรวมเวรจากไฟล์เข้ากับข้อมูลปัจจุบัน (เวรที่ id ซ้ำจะถูกแทนที่) ดำเนินการต่อ?'))return;Object.assign(DB.shifts,d.shifts);persist();fillShiftSel();go('history')}catch(e){alert('ไฟล์ไม่ถูกต้อง')}};r.readAsText(file)}
+function resetAll(){if(!confirm('ล้างข้อมูลทั้งหมดในเครื่องนี้? (ควรสำรองข้อมูลก่อน)'))return;localStorage.removeItem(LS);load();fillShiftSel();go('shift')}
+function loadSample(){
+ const s=blankShift();s.date='2024-05-01';s.shift='บ่าย';s.supervisor='นายทวี แสนสนอง';
+ s.doctors={er:'พญ.ธัญกมล',ep:'อ.ปารณัท พรมศิริ',ipdM:'นพ.ณัฐธัญ',ipdF:'พญ.ภัทรภรณ์',opd:'พญ.ญาณประภัทร'};
+ const D={w1:[[0,10,16,4,0],5,0,0,0,0,0,2,1,0,3,0,1,1],w2:[[0,10,13,6,0],5,0,0,0,0,0,2,2,0,3,0,1,2],w3:[[1,0,0,0,0],0,0,0,0,0,0,3,1,0,0,0,0,0],w4:[[0,0,0,2,0],0,0,0,0,0,2,0,0,0,1,0,0,0],w5:[[0,0,0,1,0],0,0,0,0,0,0,5,3,0,3,0,0,2],w6:[[0,0,4,1,0],0,0,0,0,0,0,5,4,0,2,0,1,1],w7:[[0,0,0,1,4],0,0,0,0,0,0,0,0,0,3,0,0,1],w8:[[0,7,8,0,0],4,0,0,0,0,0,15,15,1,2,0,0,1],w9:[[0,0,0,2,0],0,0,0,0,0,0,0,0,0,2,0,0,1],er:[[2,10,12,12,0],0,0,0,0,0,0,0,0,0,4,1,0,1],opd:[[0,35,0,0,0],0,0,0,0,0,0,0,0,0,1,0,0,1]};
+ Object.entries(D).forEach(([id,v])=>{if(!s.wards[id])return;const r=s.wards[id];[r.c,r.adm,r.tin,r.dead,r.rf,r.dc,r.tout,r.rh,r.ru,r.rb,r.rn,r.emt,r.pn,r.na]=v});
+ s.er={referIn:1,referOut:2,admit:14,ems:1,fr:11,cpr:0,ett:1,dead:0};s.or={total:3,cs:2,ortho:1,sx:0,obgyn:1,ent:0};s.lr={nd:0,cs:2,ve:0};s.clinic={admit:2,med:35,surg:0,ped:0,gyn:0,ari:0,atk:0};
+ CHECKS.forEach(g=>g.items.forEach(([k])=>s.checks[k]={s:'ok',note:''}));s.checks.staffing={s:'issue',note:'อายุรกรรมชาย/หญิง ผู้ป่วยเต็มเตียง ภาระงานสูง'};
+ s.checkWard='ทุกหอผู้ป่วย, ER, LR, OPD';
+ s.issues=[newIssue({cat:'อัตรากำลัง',ward:'อายุรกรรม ชาย',title:'(ตัวอย่าง) อายุรกรรมชาย-หญิง ผู้ป่วยเต็ม PD 158-170%',detail:'อายุรกรรมชาย 30/30 เตียง อายุรกรรมหญิง 29/30 เตียง ผู้ป่วยประเภท 3-4 รวม 39 ราย RN เวรละ 3 คน',action:'ย้าย RN จากศัลยกรรม 2 คน และกุมารฯ 1 คน มาช่วย',sev:3,dtype:'approve',status:'รอ ผอ. ตัดสินใจ',options:'อนุมัติเรียก RN On-call 2 คน (OT) ช่วงเวรบ่าย-ดึก\nให้หมุนเวียนภายในต่อ และเฝ้าระวัง\nเปิดเตียงเสริมที่ Cohort Ward เพื่อกระจายผู้ป่วย',recommend:'แนะนำทางเลือก 1 เพราะผู้ป่วยหนักมาก หมุนเวียนภายในแล้วยังไม่พอ'}),
+  newIssue({cat:'อุปกรณ์ / สิ่งแวดล้อม',ward:'พิเศษชั้น 2,3',title:'(ตัวอย่าง) ห้องพิเศษชำรุด 1 ห้อง',detail:'ห้องพิเศษเต็ม 15/15 และชำรุด 1 ห้อง',action:'แจ้งงานซ่อมบำรุงแล้ว',sev:2,dtype:'info',status:'รอดำเนินการ'})];
+ s.note='(ตัวอย่าง) เวรนี้ผู้ป่วยอายุรกรรมล้นเตียง ภาระงานสูงทั้ง IPD และ ER ขอพิจารณาอัตรากำลังเสริม';
+ DB.shifts[s.id]=s;DB.cur=s.id;persist();fillShiftSel();go('summary');
+}
+
+/* ===================== App shell ===================== */
+function fillShiftSel(){
+ const list=Object.values(DB.shifts).sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift));
+ $('#shiftSel').innerHTML=list.map(s=>`<option value="${s.id}" ${s.id===DB.cur?'selected':''}>${thShort(s.date)} เวร${esc(s.shift)}${s.supervisor?' · '+esc(s.supervisor):''}</option>`).join('');
+ const c=cur();$('#pickDate').value=c.date;$('#pickDate').max=todayISO();
+ $('#pickShift').innerHTML=Object.keys(SHIFTS).map(k=>`<option ${k===c.shift?'selected':''}>${k}</option>`).join('');
+ updateHeader();
+}
+/* เลือกวันที่+เวร: มีอยู่แล้ว → เปิด, ยังไม่มี → สร้างใหม่ (บันทึกย้อนหลัง) */
+function openByDate(){
+ const d=$('#pickDate').value,sf=$('#pickShift').value;if(!d)return alert('กรุณาเลือกวันที่');
+ const found=Object.values(DB.shifts).filter(s=>s.date===d&&s.shift===sf);
+ if(found.length){DB.cur=found[0].id}
+ else{
+  if(!confirm(`ยังไม่มีข้อมูล ${thDate(d)} เวร${sf}\nต้องการสร้างเวรนี้เพื่อบันทึกย้อนหลังหรือไม่?`)){fillShiftSel();return}
+  const c=cur(),blankNow=c&&!c.supervisor&&!c.issues.length&&!Object.values(c.wards).some(r=>r.c.some(v=>v!==''));
+  if(blankNow)delete DB.shifts[c.id];            // ลบเวรเปล่าที่ไม่ได้กรอก
+  const s=blankShift();s.date=d;s.shift=sf;DB.shifts[s.id]=s;DB.cur=s.id;
+ }
+ persist();fillShiftSel();go(found.length?TAB:'shift');
+}
+function go(t){TAB=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ document.querySelectorAll('main section').forEach(s=>{s.style.display=s.id==='tab-'+t?'':'none';s.classList.toggle('print',s.id==='tab-'+t)});
+ ({shift:renderShift,checks:renderChecks,issues:renderIssues,summary:renderSummary,history:renderHistory,settings:renderSettings})[t]();window.scrollTo(0,0)}
+document.addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;
+ let v=el.type==='number'?(el.value===''?'':+el.value):el.value;if(/\.sev$/.test(k))v=+v;
+ setPath(k,v);persist();
+ if(k.startsWith('settings.')){updateHeader();return}
+ if(el.dataset.r==='1'&&el.tagName==='SELECT'){if(TAB==='issues')renderIssues();fillShiftSel();return}
+ if(/\.(date|shift|supervisor)$/.test(k))fillShiftSel();
+ if(TAB==='shift')refreshCalc();else updateHeader();
+});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.k&&el.type==='date')fillShiftSel()});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)});
+$('#shiftSel').addEventListener('change',e=>{DB.cur=e.target.value;persist();updateHeader();go(TAB)});
+$('#btnGo').addEventListener('click',openByDate);
+$('#pickDate').addEventListener('keydown',e=>{if(e.key==='Enter')openByDate()});
+$('#btnNew').addEventListener('click',()=>{$('#pickDate').value=todayISO();openByDate()});
+load();fillShiftSel();go('shift');
+</script>
+</body>
+</html>

@@ -848,6 +848,7 @@
         .bg-amber { background: linear-gradient(135deg, #fbbf24, #d97706); }
         .bg-lime { background: linear-gradient(135deg, #a3e635, #65a30d); }
         .bg-sky { background: linear-gradient(135deg, #38b6f1, #0284c7); }
+        .bg-violet { background: linear-gradient(135deg, #a78bfa, #6d28d9); }
 
         .overlay {
             position: fixed;
@@ -976,12 +977,13 @@
             { id: "ems", title: "Selaphum EMS", desc: "จัดการเครือข่ายกู้ชีพและงานก่อนถึงโรงพยาบาล", file: "selaphum_ems.html", short: "EM", color: "bg-amber", accent: "#d97706" },
             { id: "er_dashboard_csv", title: "ER Dashboard (CSV)", desc: "นำเข้า CSV เพื่อสรุปเวรและภาพรวมงาน ER", file: "er_dashboard_csv.html", short: "CS", color: "bg-lime", accent: "#65a30d" },
             { id: "porter_dashboard", title: "Smart Porter Dashboard", desc: "Dashboard ศูนย์เปล นำเข้า CSV และสรุปงานรับส่งผู้ป่วย", file: "porter_dashboard_hourly.html", short: "SP", color: "bg-sky", accent: "#0284c7" },
-            { id: "stroke_fast", title: "Stroke Fast Track", desc: "ติดตามผู้ป่วย Stroke และขั้นตอน Fast Track", file: "stroke_fast.html", short: "ST", color: "bg-red", accent: "#c81e3a" }
+            { id: "stroke_fast", title: "Stroke Fast Track", desc: "ติดตามผู้ป่วย Stroke และขั้นตอน Fast Track", file: "stroke_fast.html", short: "ST", color: "bg-red", accent: "#c81e3a" },
+            { id: "supervisor_report", title: "สรุปเวรตรวจการ", desc: "บันทึก เยี่ยมตรวจ ปัญหา/เหตุการณ์ และสรุปรายงานเสนอ ผอ.", file: "supervisor-report.html", short: "SV", color: "bg-violet", accent: "#6d28d9" }
         ];
 
         const appGroups = [
             { id: "EMS", name: "EMS", subtitle: "Pre-hospital & Field Operations", desc: "งานกู้ชีพ ด่านหน้า เหตุฉุกเฉิน และการคัดกรองก่อนเข้าระบบ", short: "EM", color: "bg-amber", accent: "#d97706", appIds: ["ems", "triage", "ucep", "eoc"] },
-            { id: "INHOS", name: "INHOS", subtitle: "In-hospital ER Command", desc: "งานในโรงพยาบาล เตียง ER ทรัพยากร เวชระเบียน คุณภาพ Dashboard และงานสนับสนุนเวร", short: "IN", color: "bg-sky", accent: "#0284c7", appIds: ["er_bed", "xray", "kpi", "er_command", "stroke_fast", "er_dashboard_csv", "porter_dashboard", "nurse_audit", "high_alert", "satisfaction", "memo_report"] },
+            { id: "INHOS", name: "INHOS", subtitle: "In-hospital ER Command", desc: "งานในโรงพยาบาล เตียง ER ทรัพยากร เวชระเบียน คุณภาพ Dashboard และงานสนับสนุนเวร", short: "IN", color: "bg-sky", accent: "#0284c7", appIds: ["er_bed", "xray", "kpi", "er_command", "stroke_fast", "er_dashboard_csv", "porter_dashboard", "nurse_audit", "high_alert", "satisfaction", "memo_report", "supervisor_report"] },
             { id: "REFER", name: "REFER", subtitle: "Referral Coordination", desc: "ระบบบันทึก ส่งต่อ ติดตาม และประสานเครือข่ายรับส่งผู้ป่วย", short: "RF", color: "bg-emerald", accent: "#057a67", appIds: ["referral"] }
         ];
 
