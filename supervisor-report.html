@@ -197,7 +197,7 @@ const sum=(a,k)=>a.reduce((s,x)=>s+(typeof k==='function'?k(x):n(x[k])),0);
 
 /* ===================== data ===================== */
 let DB, TAB='shift';
-function defaults(){return{settings:{hospital:'โรงพยาบาลเสลภูมิ',province:'จังหวัดร้อยเอ็ด',supTitle:'พยาบาลวิชาชีพชำนาญการ',headNurse:'นางวารี โฆสิต',headNurseTitle:'พยาบาลวิชาชีพชำนาญการพิเศษ หัวหน้าพยาบาล',director:'นายแพทย์บุญมี โพธิ์สนาม',directorTitle:'ผู้อำนวยการโรงพยาบาลเสลภูมิ',pnCoef:0,wards:DEFAULT_WARDS.map(([id,name,beds,type])=>({id,name,beds,type}))},shifts:{},cur:null}}
+function defaults(){return{settings:{hospital:'โรงพยาบาลเสลภูมิ',province:'จังหวัดร้อยเอ็ด',supTitle:'พยาบาลวิชาชีพชำนาญการ',headNurse:'นางวารี โฆสิต',headNurseTitle:'พยาบาลวิชาชีพชำนาญการพิเศษ หัวหน้าพยาบาล',director:'นายแพทย์บุญมี โพธิ์สนาม',directorTitle:'ผู้อำนวยการโรงพยาบาลเสลภูมิ',pnCoef:0,syncUrl:'',syncKey:'',autoSync:false,wards:DEFAULT_WARDS.map(([id,name,beds,type])=>({id,name,beds,type}))},shifts:{},cur:null}}
 const blankRow=()=>({c:['','','','',''],adm:'',tin:'',dead:'',rf:'',dc:'',tout:'',refuse:'',escape:'',rh:'',ru:'',rb:'',rn:'',emt:'',pn:'',na:'',note:''});
 function blankShift(){
  const S=DB.settings,id=uid();
@@ -223,7 +223,7 @@ function load(){try{DB=JSON.parse(localStorage.getItem(LS))}catch(e){DB=null}
   DB.settings.wards.forEach(ren);
   const c=DB.shifts[DB.cur];if(c&&c.date>=todayISO())c.units.forEach(ren);
   try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}}}
-function persist(){try{localStorage.setItem(LS,JSON.stringify(DB));$('#saved').textContent='✓ บันทึกอัตโนมัติ '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}catch(e){$('#saved').textContent='⚠ บันทึกในเครื่องไม่ได้ — ใช้ปุ่ม "สำรองข้อมูล" ในหน้าตั้งค่า'}}
+function persist(){try{localStorage.setItem(LS,JSON.stringify(DB));$('#saved').textContent='✓ บันทึกอัตโนมัติ '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});scheduleCloudSync()}catch(e){$('#saved').textContent='⚠ บันทึกในเครื่องไม่ได้ — ใช้ปุ่ม "สำรองข้อมูล" ในหน้าตั้งค่า'}}
 const cur=()=>DB.shifts[DB.cur];
 const P=p=>`shifts.${DB.cur}.${p}`;
 function getPath(p){return p.split('.').reduce((o,k)=>o==null?o:o[k],DB)}
@@ -568,6 +568,14 @@ function renderSettings(){
  <div class="card"><h2>ข้อมูล</h2><p class="mut">ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้ ควรกด "สำรองข้อมูล" เป็นประจำ และใช้ไฟล์สำรองเพื่อย้ายไปเครื่องอื่น</p>
  <div class="row"><button class="btn" onclick="backup()">⬇ สำรองข้อมูล (JSON)</button><label class="btn o" style="color:var(--pri);display:inline-block">⬆ นำเข้าข้อมูลสำรอง<input type="file" accept=".json" style="display:none" onchange="restore(this.files[0])"></label>
  <button class="btn o" onclick="loadSample()">โหลดข้อมูลตัวอย่าง (เวรบ่าย 1 พ.ค. 2567)</button><button class="btn r" onclick="resetAll()">ล้างข้อมูลทั้งหมด</button></div></div>
+ <div class="card"><h2>☁ สำรองขึ้นคลาวด์ (Google Sheets)</h2>
+ <p class="mut">ซิงก์ข้อมูลขึ้น Google Sheets ของคุณเอง เปิดดู/กู้คืนได้จากทุกเครื่องทุกเวลา — ตั้งค่า URL ครั้งเดียว (ดูวิธีติดตั้งในไฟล์ apps_script_supervisor_report.gs)</p>
+ <div class="two">
+  ${L('ลิงก์ Web App (.../exec จาก Apps Script)',txt(sp('syncUrl'),'placeholder="https://script.google.com/macros/s/..../exec" style="width:100%"'))}
+  ${L('รหัสซิงก์ SYNC_KEY (เว้นว่างได้ถ้าไม่ได้ตั้ง)',txt(sp('syncKey')))}
+ </div>
+ <label style="margin-top:8px;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" style="width:auto" ${S.autoSync?'checked':''} onchange="DB.settings.autoSync=this.checked;persist();$('#saved').textContent=this.checked?'เปิดซิงก์อัตโนมัติแล้ว':'ปิดซิงก์อัตโนมัติ'"> ซิงก์อัตโนมัติเมื่อแก้ข้อมูล (หน่วงประมาณ 4 วินาที)</label>
+ <div class="row" style="margin-top:10px"><button class="btn" onclick="cloudSave()">☁ ซิงก์ขึ้นคลาวด์ตอนนี้</button><button class="btn o" onclick="cloudLoad()">⬇ ดึงจากคลาวด์มารวม</button></div></div>
  <div class="card mut"><h2>สูตรที่ใช้ (ตามแบบฟอร์ม Excel เดิม)</h2>
  NHPPD = Σ(จำนวนผู้ป่วยประเภท i × ชม.การพยาบาล i) ÷ จำนวนผู้ป่วย · ทั่วไป 1.5/3.5/5.5/7.5/10 ชม. · ICU 3.5/5.5/7.5/12.27/15.44 ชม.<br>
  Productivity (IPD) = (NHPPD × ผู้ป่วย ÷ 3) × 100 ÷ [ (RN+1)×7 + EMT×3 + NA×2 ] · Stroke/ICU ไม่นับ NA · ห้องคลอดนับ NA ตั้งแต่เวรวันที่ ${thDate(LR_NA_FROM)} (เวรก่อนหน้าไม่นับ ตาม Excel เดิม) · ห้องคลอดบวกยอดคลอด × 6 ชม.<br>
@@ -579,6 +587,15 @@ function addWard(){DB.settings.wards.push({id:'u'+uid(),name:'หน่วยง
 function delWard(i){if(!confirm('ลบหน่วยงานนี้ออกจากรายการ?'))return;DB.settings.wards.splice(i,1);persist();renderSettings()}
 function applyWards(){const sh=cur();sh.units=DB.settings.wards.map(w=>({...w}));sh.units.forEach(u=>{sh.wards[u.id]=sh.wards[u.id]||blankRow()});persist();alert('อัปเดตหน่วยงานของเวรปัจจุบันแล้ว')}
 function backup(){dl(new Blob([JSON.stringify(DB,null,1)],{type:'application/json'}),`backup-เวรตรวจการ-${todayISO()}.json`)}
+/* ===================== ซิงก์ขึ้นคลาวด์ (Google Sheets ผ่าน Apps Script) ===================== */
+let _cloudT=null;
+function scheduleCloudSync(){const S=DB&&DB.settings;if(!S||!S.autoSync||!S.syncUrl)return;clearTimeout(_cloudT);_cloudT=setTimeout(()=>cloudSave(true),4000)}
+async function cloudPost(action,extra){const S=DB.settings;if(!S.syncUrl)throw new Error('ยังไม่ได้ตั้งค่าลิงก์ Web App ในหน้าตั้งค่า');
+ const res=await fetch(S.syncUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,key:S.syncKey||''},extra||{}))});
+ const t=await res.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error('คำตอบไม่ใช่ JSON — ตรวจว่า Deploy เป็น Web app สิทธิ์ Anyone และ URL ลงท้าย /exec\n'+t.slice(0,120))}
+ if(!j.ok)throw new Error(j.error||'ไม่สำเร็จ');return j}
+async function cloudSave(silent){const st=$('#saved');try{if(st)st.textContent='☁ กำลังซิงก์…';const j=await cloudPost('save',{db:DB});if(st)st.textContent='☁ ซิงก์ขึ้นคลาวด์แล้ว '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});if(!silent)alert('ซิงก์ขึ้น Google Sheets สำเร็จ ('+(j.shifts||0)+' เวร)\nเปิด Google Sheets ของคุณดูได้จากทุกที่')}catch(e){if(st)st.textContent='⚠ ซิงก์ไม่สำเร็จ';if(!silent)alert('ซิงก์ไม่สำเร็จ:\n'+e.message)}}
+async function cloudLoad(){try{const j=await cloudPost('load',{});const d=j.db;if(!d||!d.settings||!d.shifts){alert('บนคลาวด์ยังไม่มีข้อมูลสำรอง');return}const n=Object.keys(d.shifts).length;if(!confirm('ดึง '+n+' เวรจากคลาวด์มารวมกับเครื่องนี้?\n(เวรที่ id ซ้ำจะถูกแทนที่ด้วยของคลาวด์)'))return;Object.assign(DB.shifts,d.shifts);persist();fillShiftSel();go('history');alert('ดึงข้อมูลจากคลาวด์แล้ว ('+n+' เวร)')}catch(e){alert('ดึงไม่สำเร็จ:\n'+e.message)}}
 function restore(file){if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.settings||!d.shifts)throw 0;if(!confirm('นำเข้าจะรวมเวรจากไฟล์เข้ากับข้อมูลปัจจุบัน (เวรที่ id ซ้ำจะถูกแทนที่) ดำเนินการต่อ?'))return;Object.assign(DB.shifts,d.shifts);persist();fillShiftSel();go('history')}catch(e){alert('ไฟล์ไม่ถูกต้อง')}};r.readAsText(file)}
 function resetAll(){if(!confirm('ล้างข้อมูลทั้งหมดในเครื่องนี้? (ควรสำรองข้อมูลก่อน)'))return;localStorage.removeItem(LS);load();fillShiftSel();go('shift')}
 function loadSample(){
