@@ -1,1267 +1,1582 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stroke Fast Track Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            color-scheme: light;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stroke Fast Track Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+    color-scheme: light;
+    --page: #eef3f8;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --ink: #0f172a;
+    --ink-2: #475569;
+    --muted: #64748b;
+    --soft: #94a3b8;
+    --line: #e2e8f0;
+    --line-2: #cbd5e1;
+    --brand: #be123c;
+    --brand-soft: #fff1f2;
+    --focus: #2563eb;
+    /* chart series (validated reference palette, fixed order) */
+    --s1: #257de0;  /* Fast Track */
+    --s2: #f47230;  /* Non-Fast */
+    --s3: #00b894;  /* rt-PA */
+    --neutral: #94a3b8;
+    /* status */
+    --good: #047857; --good-bg: #ecfdf5; --good-line: #a7f3d0;
+    --warn: #b45309; --warn-bg: #fffbeb; --warn-line: #fde68a;
+    --crit: #b91c1c; --crit-bg: #fef2f2; --crit-line: #fecaca;
+    --info: #1d4ed8; --info-bg: #eff6ff; --info-line: #bfdbfe;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 24px rgba(15, 23, 42, .06);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+    font-family: "Noto Sans Thai", "Segoe UI", Tahoma, Arial, sans-serif;
+    background: var(--page);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.m-only { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-        * {
-            box-sizing: border-box;
-        }
+/* ---------- Top bar ---------- */
+.topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+    max-width: 1360px; margin: 0 auto; padding: 10px 24px;
+    display: flex; align-items: center; gap: 16px;
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-mark {
+    width: 40px; height: 40px; border-radius: 11px; flex: none;
+    display: grid; place-items: center; color: #fff; font-size: 18px;
+    background: linear-gradient(135deg, #e11d48, #9f1239);
+    box-shadow: 0 6px 14px rgba(190, 18, 60, .25);
+}
+.brand h1 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.25; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.crumb { color: var(--muted); text-decoration: none; font-size: 12px; }
+.crumb:hover { color: var(--ink); }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 34px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface-2);
+    font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap;
+}
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--soft); }
+.status-pill.live .status-dot { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, .18); }
+.status-pill.sample { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
+.status-pill.sample .status-dot { background: #f59e0b; }
+.status-pill.loading .status-dot { background: var(--focus); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 36px; padding: 0 14px; border-radius: 10px;
+    border: 1px solid var(--line-2); background: var(--surface);
+    font-size: 13px; font-weight: 600; color: var(--ink-2);
+    transition: background .15s, border-color .15s, color .15s;
+    white-space: nowrap;
+}
+.btn:hover { background: var(--surface-2); border-color: var(--soft); color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-icon { width: 36px; padding: 0; }
+.btn-primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn-primary:hover { background: #1e293b; color: #fff; border-color: #1e293b; }
 
-        body {
-            font-family: 'Prompt', sans-serif;
-            min-height: 100vh;
-            background:
-                radial-gradient(circle at top left, rgba(239, 68, 68, 0.14), transparent 34rem),
-                radial-gradient(circle at top right, rgba(14, 165, 233, 0.12), transparent 32rem),
-                linear-gradient(135deg, #f8fafc 0%, #eef6f8 48%, #fff7ed 100%);
-        }
+/* ---------- Layout ---------- */
+main { max-width: 1360px; margin: 0 auto; padding: 20px 24px 48px; }
+.card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.card-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: 16px 18px 0;
+}
+.card-title { margin: 0; font-size: 15px; font-weight: 700; }
+.card-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.card-body { padding: 14px 18px 18px; }
 
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.82);
-            border: 1px solid rgba(226, 232, 240, 0.8);
-            box-shadow: 0 22px 70px rgba(15, 23, 42, 0.08);
-            backdrop-filter: blur(16px);
-        }
+/* ---------- Filter bar ---------- */
+.filterbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
+    padding: 12px 14px; margin-bottom: 16px;
+}
+.segmented {
+    display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px;
+    background: #f1f5f9; border: 1px solid var(--line);
+}
+.segmented button {
+    border: 0; background: transparent; height: 32px; padding: 0 14px; border-radius: 8px; white-space: nowrap;
+    font-size: 13px; font-weight: 600; color: var(--muted);
+}
+.segmented button:hover { color: var(--ink); }
+.segmented button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+.period-nav { display: inline-flex; align-items: center; gap: 6px; }
+.select {
+    height: 36px; min-width: 190px; padding: 0 34px 0 12px; border-radius: 10px;
+    border: 1px solid var(--line-2); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+    appearance: none; font-size: 13px; font-weight: 600; color: var(--ink);
+}
+.period-caption { margin-left: auto; font-size: 12px; color: var(--muted); text-align: right; }
+.period-caption strong { display: block; font-size: 14px; color: var(--ink); }
 
-        .card-lift {
-            position: relative;
-            overflow: hidden;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.82));
-            border: 1px solid rgba(226, 232, 240, 0.84);
-            box-shadow: 0 16px 44px rgba(15, 23, 42, 0.08);
-            transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
-        }
+/* ---------- KPI ---------- */
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { padding: 16px 16px 14px; position: relative; overflow: hidden; }
+.kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kpi-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.kpi-icon {
+    width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
+    font-size: 14px; flex: none;
+}
+.kpi-value { margin-top: 6px; display: flex; align-items: baseline; gap: 8px; }
+.kpi-value b { font-size: 32px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kpi-value span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.kpi-foot { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; min-height: 18px; }
+.delta { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--ink-2); }
+.kpi.hero { background: linear-gradient(160deg, #fff 55%, var(--brand-soft)); border-color: #fecdd3; }
+.kpi.hero::after {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--brand);
+}
+.meter { margin-top: 10px; height: 6px; border-radius: 99px; background: #f1f5f9; overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 99px; background: var(--brand); transition: width .5s ease; }
 
-        .card-lift::before {
-            content: "";
-            position: absolute;
-            inset: 0 0 auto 0;
-            height: 4px;
-            background: var(--accent, linear-gradient(90deg, #ef4444, #06b6d4));
-        }
+/* ---------- Grid ---------- */
+.grid-main { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.chart-box { position: relative; height: 300px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; }
+.legend i.line { height: 3px; width: 14px; border-radius: 2px; }
 
-        .card-lift:hover {
-            transform: translateY(-2px);
-            border-color: rgba(148, 163, 184, 0.75);
-            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.11);
-        }
+/* bar list */
+.barlist { display: flex; flex-direction: column; gap: 4px; }
+.bar-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center;
+    padding: 7px 8px; margin: 0 -8px; border-radius: 9px; border: 0; background: transparent;
+    text-align: left; width: calc(100% + 16px);
+}
+.bar-row:hover { background: var(--surface-2); }
+.bar-row.active { background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--info-line); }
+.bar-label { font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-label small { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.bar-val { font-size: 13px; font-weight: 700; color: var(--ink); text-align: right; }
+.bar-val small { font-weight: 500; color: var(--muted); margin-left: 6px; display: inline-block; min-width: 42px; }
+.bar-track { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: #f1f5f9; overflow: hidden; }
+.bar-track i { display: block; height: 100%; border-radius: 4px; background: var(--s1); transition: width .45s ease; min-width: 2px; }
+.bar-track i.hl { background: var(--s3); }
+.bar-track i.mute { background: var(--neutral); }
+.empty-note { padding: 28px 0; text-align: center; color: var(--muted); font-size: 13px; }
 
-        .icon-tile {
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 14px 28px rgba(15, 23, 42, 0.10);
-        }
+/* stacked outcome bar */
+.stack { display: flex; height: 40px; gap: 2px; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+.stack > div { display: flex; align-items: center; padding: 0 10px; color: #fff; font-size: 12px; font-weight: 700; min-width: 0; white-space: nowrap; transition: flex-grow .45s ease; }
+.stack-legend { margin-top: 12px; display: grid; gap: 8px; }
+.stack-legend button {
+    display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 6px 8px; margin: 0 -8px; border-radius: 8px; text-align: left;
+}
+.stack-legend button:hover { background: var(--surface-2); }
+.stack-legend button.active { background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--info-line); }
+.stack-legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.stack-legend .lbl { flex: 1; font-size: 13px; }
+.stack-legend .v { font-weight: 700; font-size: 13px; }
+.stack-legend .p { color: var(--muted); font-size: 12px; min-width: 44px; text-align: right; }
 
-        .period-btn {
-            color: #64748b;
-            background: transparent;
-        }
+/* hover states */
+.bar-row:hover .bar-track i, .bar-row:focus-visible .bar-track i { filter: brightness(.9); }
+.bar-row:hover .bar-track { height: 10px; margin-top: -1px; margin-bottom: -1px; }
+.bar-track { transition: height .12s; }
+.stack .seg { cursor: pointer; transition: filter .12s; }
+.stack .seg:hover { filter: brightness(.92); }
 
-        .period-btn.active {
-            color: #fff;
-            background: linear-gradient(135deg, #0f766e, #0284c7);
-            box-shadow: 0 10px 24px rgba(2, 132, 199, 0.22);
-        }
+/* shared tooltip */
+.tip {
+    position: fixed; z-index: 80; left: 0; top: 0; pointer-events: none;
+    min-width: 210px; max-width: 290px; padding: 11px 13px 10px;
+    background: rgba(15, 23, 42, .96); color: #cbd5e1; border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, .28), 0 0 0 1px rgba(255, 255, 255, .06) inset;
+    font-size: 12px; line-height: 1.4;
+    opacity: 0; transform: translateY(4px); transition: opacity .12s ease, transform .12s ease;
+}
+.tip.show { opacity: 1; transform: none; }
+.tip-title { font-size: 13px; font-weight: 700; color: #fff; }
+.tip-sub { font-size: 11px; color: #94a3b8; margin-top: 1px; }
+.tip-rows { display: grid; gap: 5px; margin-top: 9px; }
+.tip-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 46px; align-items: center; gap: 8px; }
+.tip-row i { width: 10px; height: 10px; border-radius: 3px; }
+.tip-row i.line { height: 3px; width: 12px; border-radius: 2px; }
+.tip-row i.blank { background: transparent; }
+.tip-row span { color: #e2e8f0; }
+.tip-row b { color: #fff; font-weight: 700; text-align: right; font-size: 13px; }
+.tip-row small { color: #94a3b8; text-align: right; }
+.tip-row.strong { border-top: 1px solid rgba(148, 163, 184, .22); padding-top: 6px; margin-top: 1px; }
+.tip-foot { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, .22); font-size: 11px; color: #94a3b8; }
 
-        .chart-shell {
-            background:
-                linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.80)),
-                linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(20, 184, 166, 0.08));
-            border: 1px solid rgba(226, 232, 240, 0.88);
-            box-shadow: 0 18px 46px rgba(15, 23, 42, 0.08);
-        }
+/* refer-in hospital list */
+.hosp { display: grid; gap: 8px; }
+.hosp-total { display: flex; align-items: baseline; gap: 8px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.hosp-total b { font-size: 28px; line-height: 1.1; }
+.hosp-total span { font-size: 12px; color: var(--muted); }
+.hosp-row {
+    display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center;
+    padding: 10px; margin: 0 -10px; border: 0; border-radius: 10px; background: transparent; text-align: left; width: calc(100% + 20px);
+}
+.hosp-row:hover { background: var(--surface-2); }
+.hosp-row.active { background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--info-line); }
+.hosp-row > i { width: 10px; height: 10px; border-radius: 3px; }
+.hosp-name { font-size: 14px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hosp-count { font-size: 14px; font-weight: 700; text-align: right; }
+.hosp-count small { font-weight: 500; color: var(--muted); margin-left: 6px; }
+.hosp-meta { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.hosp-meta b { color: var(--ink-2); font-weight: 700; }
 
-        .hide-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
+/* ---------- Table ---------- */
+.table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.search {
+    position: relative; flex: 1 1 240px; max-width: 340px;
+}
+.search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--soft); font-size: 13px; }
+.search input {
+    width: 100%; height: 36px; padding: 0 12px 0 34px; border-radius: 10px;
+    border: 1px solid var(--line-2); background: var(--surface); font-size: 13px;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 10px;
+    border-radius: 99px; background: var(--info-bg); border: 1px solid var(--info-line);
+    color: var(--info); font-size: 12px; font-weight: 600;
+}
+.chip button { border: 0; background: transparent; color: inherit; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; padding: 0; }
+.chip button:hover { background: rgba(29, 78, 216, .12); }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 1040px; }
+thead th {
+    position: sticky; top: 0; background: var(--surface-2);
+    text-align: left; font-size: 12px; font-weight: 700; color: var(--muted);
+    padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+thead th.sortable { cursor: pointer; user-select: none; }
+thead th.sortable:hover { color: var(--ink); }
+tbody td { padding: 11px 14px; border-bottom: 1px solid #f1f5f9; font-size: 13px; color: var(--ink-2); vertical-align: middle; }
+tbody tr:hover td { background: #f8fafc; }
+td.hn { font-weight: 700; color: var(--ink); }
+td.date { white-space: nowrap; color: var(--ink); }
+td.date small { display: block; color: var(--muted); font-size: 11px; }
+.badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; border: 1px solid; white-space: nowrap;
+}
+.b-ft { color: #1e40af; background: #eff6ff; border-color: #bfdbfe; }
+.b-nf { color: #9a3412; background: #fff7ed; border-color: #fed7aa; }
+.b-good { color: var(--good); background: var(--good-bg); border-color: var(--good-line); }
+.b-crit { color: var(--crit); background: var(--crit-bg); border-color: var(--crit-line); }
+.b-warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-line); }
+.b-mute { color: var(--ink-2); background: #f1f5f9; border-color: var(--line); }
+.table-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; }
+.table-foot p { margin: 0; font-size: 12px; color: var(--muted); }
+.pager { display: flex; align-items: center; gap: 4px; }
+.pager button { min-width: 34px; height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.pager button:hover:not(:disabled) { border-color: var(--soft); color: var(--ink); }
+.pager button[aria-current="page"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pager button:disabled { opacity: .4; cursor: not-allowed; }
+.pager .gap { color: var(--soft); padding: 0 4px; }
 
-        .hide-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-    </style>
+/* ---------- Banner / modal ---------- */
+.banner {
+    display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; margin-bottom: 16px;
+    border-radius: 12px; border: 1px solid var(--warn-line); background: var(--warn-bg); color: #78350f; font-size: 13px;
+}
+.banner i { color: var(--warn); margin-top: 3px; }
+.banner b { display: block; }
+.banner .btn { margin-left: auto; height: 32px; }
+.note { margin-top: 10px; font-size: 12px; color: var(--muted); display: flex; gap: 6px; }
+.modal-bg { position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, .5); display: none; align-items: center; justify-content: center; padding: 16px; }
+.modal-bg.open { display: flex; }
+.modal { width: 100%; max-width: 640px; max-height: 90vh; overflow: auto; background: var(--surface); border-radius: 16px; box-shadow: 0 24px 60px rgba(15, 23, 42, .3); }
+.modal header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.modal header h2 { margin: 0; font-size: 16px; }
+.modal section { padding: 16px 20px; font-size: 13px; color: var(--ink-2); }
+.modal h3 { font-size: 13px; margin: 14px 0 6px; color: var(--ink); }
+.modal ol, .modal ul { margin: 0; padding-left: 20px; }
+.modal li { margin: 3px 0; }
+.modal code { background: #f1f5f9; padding: 1px 6px; border-radius: 5px; font-size: 12px; }
+.modal footer { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; background: var(--surface-2); }
+.skeleton { color: transparent !important; background: linear-gradient(90deg, #f1f5f9, #e2e8f0, #f1f5f9); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 6px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1180px) {
+    .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-main { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+    .grid-3 { grid-template-columns: 1fr; }
+    .period-caption { margin-left: 0; text-align: left; width: 100%; }
+}
+@media (max-width: 640px) {
+    .topbar-inner { padding: 10px 14px; flex-wrap: wrap; }
+    .topbar-actions { width: 100%; margin-left: 0; }
+    .topbar-actions .status-pill { flex: 1 1 auto; min-width: 0; }
+    #dataStatusText { overflow: hidden; text-overflow: ellipsis; }
+    .topbar-actions .btn { width: 36px; padding: 0; flex: none; }
+    .table-tools .segmented { width: 100%; }
+    .table-tools .segmented button { flex: 1; padding: 0 6px; }
+    .search { max-width: none; }
+    /* table → cards */
+    table { min-width: 0; }
+    thead { display: none; }
+    tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    tbody tr:hover td { background: transparent; }
+    tbody td { padding: 0; border: 0; font-size: 13px; }
+    tbody td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; color: var(--soft); font-weight: 600; }
+    tbody td.date { grid-column: 1; font-weight: 700; }
+    tbody td.hn { grid-column: 2; text-align: right; font-size: 15px; }
+    tbody td.hn::before { display: none !important; }
+    .m-only { display: inline; }
+    tbody td.wide { grid-column: 1 / -1; }
+    tbody td[colspan] { grid-column: 1 / -1; }
+    .btn-text { display: none; }
+    main { padding: 14px 12px 40px; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi.hero { grid-column: 1 / -1; }
+    .kpi-value b { font-size: 26px; }
+    .select { min-width: 0; flex: 1; }
+    .period-nav { width: 100%; }
+    .chart-box { height: 240px; }
+}
+@media print {
+    body { background: #fff; }
+    .topbar { position: static; }
+    .topbar-actions, .filterbar .segmented, .period-nav, .table-tools, .pager, .banner, .tip { display: none !important; }
+    .card { box-shadow: none; break-inside: avoid; }
+    .filterbar { border: 0; padding: 0; }
+    .period-caption { margin-left: 0; text-align: left; }
+}
+</style>
 </head>
-<body class="text-slate-800">
+<body>
 
-    <nav class="sticky top-0 z-40 border-b border-white/70 bg-white/78 backdrop-blur-xl">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="flex min-h-16 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:py-0">
-                <div class="flex items-center">
-                    <div class="mr-3 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-lg shadow-red-500/20">
-                        <i class="fa-solid fa-truck-medical text-xl"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-lg font-bold leading-tight text-slate-900 sm:text-xl">Stroke Fast Track Dashboard</h1>
-                        <p class="text-xs font-medium text-slate-500">ติดตามผู้ป่วย Fast Track แบบรายเดือนและรายปี</p>
-                    </div>
-                </div>
-                <button onclick="openInstructions()" class="inline-flex w-full items-center justify-center rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-2.5 text-sm font-semibold text-cyan-700 transition hover:bg-cyan-100 sm:w-auto">
-                    <i class="fa-solid fa-plug mr-2"></i>
-                    เชื่อมต่อ Google Sheet
-                </button>
+<header class="topbar">
+    <div class="topbar-inner">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true"><i class="fa-solid fa-brain"></i></div>
+            <div>
+                <a class="crumb" href="index.html"><i class="fa-solid fa-chevron-left" style="font-size:10px"></i> ER-UOS</a>
+                <h1>Stroke Fast Track</h1>
+                <p>ติดตามผู้ป่วยสงสัย Stroke · การให้ rt-PA · Outcome</p>
             </div>
         </div>
-    </nav>
-
-    <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-
-        <section class="glass-panel mb-6 overflow-hidden rounded-3xl">
-            <div class="grid gap-5 p-5 lg:grid-cols-[1fr_auto] lg:items-end lg:p-7">
-                <div>
-                    <div class="mb-3 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                        <span class="mr-2 h-2 w-2 rounded-full bg-emerald-500"></span>
-                        Live clinical dashboard
-                    </div>
-                    <h2 class="text-2xl font-bold tracking-normal text-slate-950 sm:text-3xl">ภาพรวม Stroke Fast Track</h2>
-                    <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                        เลือกดูข้อมูลแบบรายเดือนหรือรายปี ระบบจะสรุปจำนวนผู้ป่วย Outcome การให้ rt-PA และประวัติผู้ป่วยตามช่วงเวลาที่เลือก
-                    </p>
-                </div>
-
-                <div class="rounded-2xl border border-slate-200 bg-white/78 p-3 shadow-sm">
-                    <div class="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-                        <button id="btn-month" class="period-btn active rounded-lg px-4 py-2 text-sm font-semibold transition" onclick="setPeriodMode('month')">
-                            <i class="fa-regular fa-calendar-days mr-2"></i>รายเดือน
-                        </button>
-                        <button id="btn-year" class="period-btn rounded-lg px-4 py-2 text-sm font-semibold transition" onclick="setPeriodMode('year')">
-                            <i class="fa-solid fa-chart-line mr-2"></i>รายปี
-                        </button>
-                    </div>
-                    <div class="grid gap-2 sm:grid-cols-[1fr_auto]">
-                        <label id="month-control" class="block">
-                            <span class="mb-1 block text-xs font-semibold text-slate-500">เลือกเดือน</span>
-                            <input id="monthPicker" type="month" class="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none transition focus:border-cyan-500 focus:ring-4 focus:ring-cyan-100" onchange="handlePeriodChange()">
-                        </label>
-                        <label id="year-control" class="hidden">
-                            <span class="mb-1 block text-xs font-semibold text-slate-500">เลือกปี</span>
-                            <select id="yearPicker" class="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none transition focus:border-cyan-500 focus:ring-4 focus:ring-cyan-100" onchange="handlePeriodChange()"></select>
-                        </label>
-                        <div class="flex items-end">
-                            <button onclick="resetToLatestPeriod()" class="h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 sm:w-auto" title="กลับไปช่วงเวลาล่าสุด">
-                                <i class="fa-solid fa-clock-rotate-left"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <p id="periodLabel" class="mt-3 text-xs font-medium text-slate-500">ช่วงข้อมูล: -</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="mb-8 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-            <div class="card-lift rounded-2xl p-5" style="--accent: linear-gradient(90deg, #0284c7, #22d3ee);">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-sm font-semibold text-slate-500">ผู้ป่วยทั้งหมด</p>
-                        <h3 class="mt-2 text-4xl font-bold text-slate-950" id="stat-total">0</h3>
-                    </div>
-                    <div class="icon-tile flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-600">
-                        <i class="fa-solid fa-users text-2xl"></i>
-                    </div>
-                </div>
-                <p class="mt-4 text-xs font-medium text-slate-400">รวมเฉพาะช่วงเวลาที่เลือก</p>
-            </div>
-
-            <div class="card-lift rounded-2xl p-5" style="--accent: linear-gradient(90deg, #16a34a, #5eead4);">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-sm font-semibold text-slate-500">Admit</p>
-                        <h3 class="mt-2 text-4xl font-bold text-slate-950" id="stat-admit">0</h3>
-                    </div>
-                    <div class="icon-tile flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-                        <i class="fa-solid fa-bed-pulse text-2xl"></i>
-                    </div>
-                </div>
-                <p class="mt-4 text-xs font-medium text-slate-400">รับไว้รักษาในโรงพยาบาล</p>
-            </div>
-
-            <div class="card-lift rounded-2xl p-5" style="--accent: linear-gradient(90deg, #f97316, #facc15);">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-sm font-semibold text-slate-500">Refer</p>
-                        <h3 class="mt-2 text-4xl font-bold text-slate-950" id="stat-refer">0</h3>
-                    </div>
-                    <div class="icon-tile flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
-                        <i class="fa-solid fa-ambulance text-2xl"></i>
-                    </div>
-                </div>
-                <p class="mt-4 text-xs font-medium text-slate-400">ส่งต่อเพื่อดูแลต่อเนื่อง</p>
-            </div>
-
-            <div class="card-lift rounded-2xl p-5" style="--accent: linear-gradient(90deg, #dc2626, #fb7185);">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-sm font-semibold text-slate-500">ได้รับ rt-PA</p>
-                        <h3 class="mt-2 text-4xl font-bold text-slate-950" id="stat-rtpa">0</h3>
-                    </div>
-                    <div class="icon-tile flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-                        <i class="fa-solid fa-syringe text-2xl"></i>
-                    </div>
-                </div>
-                <p class="mt-4 text-xs font-medium text-slate-400">ผู้ป่วยที่ได้รับยาละลายลิ่มเลือด</p>
-            </div>
-        </section>
-
-        <section class="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div class="chart-shell rounded-2xl p-5">
-                <div class="mb-4 flex items-center justify-between gap-3">
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-900">สัดส่วน Outcome</h3>
-                        <p class="text-xs font-medium text-slate-500">Admit / Refer / อื่น ๆ</p>
-                    </div>
-                    <div class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                        <i class="fa-solid fa-circle-nodes mr-1"></i>Summary
-                    </div>
-                </div>
-                <div class="relative flex h-72 w-full justify-center">
-                    <canvas id="outcomeChart"></canvas>
-                </div>
-            </div>
-
-            <div class="chart-shell rounded-2xl p-5">
-                <div class="mb-4 flex items-center justify-between gap-3">
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-900">สถานะการให้ยา rt-PA</h3>
-                        <p class="text-xs font-medium text-slate-500">เปรียบเทียบจำนวนได้รับยาและไม่ได้รับยา</p>
-                    </div>
-                    <div class="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
-                        <i class="fa-solid fa-prescription-bottle-medical mr-1"></i>rt-PA
-                    </div>
-                </div>
-                <div class="relative h-72 w-full">
-                    <canvas id="rtpaChart"></canvas>
-                </div>
-            </div>
-        </section>
-
-        <section class="mb-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
-            <div class="chart-shell rounded-2xl p-5">
-                <div class="mb-4 flex items-center justify-between gap-3">
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-900">รับรีเฟอลูกข่ายรายเดือน</h3>
-                        <p id="networkMonthlyLabel" class="text-xs font-medium text-slate-500">ทุ่งเขาหลวง / อาจสามารถ / ธวัชบุรี</p>
-                    </div>
-                    <div class="rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-700">
-                        <i class="fa-solid fa-chart-column mr-1"></i>Monthly
-                    </div>
-                </div>
-                <div class="relative h-80 w-full">
-                    <canvas id="networkMonthlyChart"></canvas>
-                </div>
-            </div>
-
-            <div class="chart-shell rounded-2xl p-5">
-                <div class="mb-4 flex items-center justify-between gap-3">
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-900">รับรีเฟอลูกข่ายรายปี</h3>
-                        <p class="text-xs font-medium text-slate-500">สรุปแนวโน้มตามปีของแต่ละลูกข่าย</p>
-                    </div>
-                    <div class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-                        <i class="fa-solid fa-calendar-check mr-1"></i>Yearly
-                    </div>
-                </div>
-                <div class="relative h-80 w-full">
-                    <canvas id="networkYearlyChart"></canvas>
-                </div>
-            </div>
-        </section>
-
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white/88 shadow-xl shadow-slate-200/60">
-            <div class="border-b border-slate-100 p-5 sm:flex sm:items-center sm:justify-between">
-                <div>
-                    <h3 class="text-lg font-bold text-slate-900">ประวัติผู้ป่วย (รายการทั้งหมด)</h3>
-                    <p id="tableSummary" class="mt-1 text-xs font-medium text-slate-500">แสดง 0 รายการ</p>
-                </div>
-                <div class="mt-3 inline-flex items-center rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 sm:mt-0">
-                    <i class="fa-solid fa-filter mr-2"></i>
-                    กรองตามช่วงเวลาที่เลือก
-                </div>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[920px] border-collapse text-left">
-                    <thead>
-                        <tr class="border-b border-slate-200 bg-slate-50/90 text-sm text-slate-500">
-                            <th class="p-4 font-semibold">วันที่</th>
-                            <th class="p-4 font-semibold">HN</th>
-                            <th class="p-4 font-semibold">rt-PA</th>
-                            <th class="p-4 font-semibold">Outcome</th>
-                            <th class="p-4 font-semibold">การส่งต่อ/มาโรงพยาบาล</th>
-                            <th class="p-4 font-semibold">Incharge</th>
-                            <th class="p-4 font-semibold">Oxygen</th>
-                        </tr>
-                    </thead>
-                    <tbody id="dataTableBody" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
-                </table>
-            </div>
-            <div id="paginationControls" class="hidden border-t border-slate-100 bg-slate-50/80 px-5 py-4"></div>
-        </section>
-    </main>
-
-    <div id="instructionModal" class="fixed inset-0 z-50 flex hidden items-center justify-center bg-slate-950/55 p-4 opacity-0 transition-opacity duration-300">
-        <div class="relative flex max-h-[90vh] w-full max-w-2xl scale-95 flex-col overflow-hidden rounded-2xl bg-white shadow-2xl transition-transform duration-300">
-            <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white p-5">
-                <h2 class="text-lg font-bold text-slate-900">
-                    <i class="fa-brands fa-google mr-2 text-blue-500"></i>วิธีเชื่อมต่อข้อมูลจาก Google Sheet
-                </h2>
-                <button onclick="closeInstructions()" class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
-                    <i class="fa-solid fa-xmark text-xl"></i>
-                </button>
-            </div>
-
-            <div class="hide-scrollbar flex-1 space-y-4 overflow-y-auto p-5 text-sm leading-6 text-slate-600">
-                <p>ระบบจะพยายามดึงข้อมูลจาก Google Apps Script ตาม URL ที่ตั้งไว้ หากดึงไม่ได้ ระบบจะแสดงข้อมูลตัวอย่างเพื่อให้หน้าจอยังใช้งานได้</p>
-
-                <div class="rounded-xl border-l-4 border-cyan-500 bg-cyan-50 p-4">
-                    <h4 class="mb-2 font-bold text-cyan-800">ขั้นตอนที่ 1: สร้าง API ด้วย Google Apps Script</h4>
-                    <ol class="ml-5 list-decimal space-y-1 text-slate-700">
-                        <li>เปิด Google Sheet แล้วไปที่เมนู <strong>ส่วนขยาย</strong> > <strong>Apps Script</strong></li>
-                        <li>วางโค้ดฟังก์ชัน <code>doGet(e)</code> เพื่อส่งข้อมูลเป็น JSON</li>
-                        <li>กด <strong>Deploy</strong> > <strong>New deployment</strong> > เลือก <strong>Web app</strong></li>
-                        <li>ตั้งค่า <strong>Who has access</strong> เป็น <strong>Anyone</strong></li>
-                        <li>คัดลอก Web app URL มาใส่ในตัวแปร <code>GAS_API_URL</code></li>
-                    </ol>
-                </div>
-
-                <div class="rounded-xl border-l-4 border-slate-400 bg-slate-50 p-4">
-                    <h4 class="mb-2 font-bold text-slate-800">ขั้นตอนที่ 2: ตั้งค่าในไฟล์นี้</h4>
-                    <p>ค้นหาส่วน JavaScript ด้านล่าง แล้วกำหนดค่าให้ตรงกับ URL ของคุณ</p>
-                    <pre class="mt-2 overflow-x-auto rounded-xl bg-slate-900 p-3 text-xs text-emerald-300"><code>const USE_GAS_API = true;
-const GAS_API_URL = 'วางลิงก์ Web App URL ตรงนี้';</code></pre>
-                </div>
-            </div>
-
-            <div class="flex justify-end border-t border-slate-100 bg-slate-50 p-4">
-                <button onclick="closeInstructions()" class="rounded-xl bg-slate-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-slate-700">เข้าใจแล้ว</button>
-            </div>
+        <div class="topbar-actions">
+            <span id="dataStatus" class="status-pill loading" role="status"><span class="status-dot"></span><span id="dataStatusText">กำลังโหลดข้อมูล…</span></span>
+            <button class="btn" id="refreshBtn" type="button" onclick="refreshData()" title="ดึงข้อมูลล่าสุดจาก Google Sheet">
+                <i class="fa-solid fa-rotate"></i><span class="btn-text">รีเฟรช</span>
+            </button>
+            <button class="btn" type="button" onclick="window.print()" title="พิมพ์รายงาน">
+                <i class="fa-solid fa-print"></i><span class="btn-text">พิมพ์</span>
+            </button>
+            <button class="btn btn-icon" type="button" onclick="openModal()" title="วิธีใช้และแหล่งข้อมูล" aria-label="วิธีใช้และแหล่งข้อมูล">
+                <i class="fa-regular fa-circle-question"></i>
+            </button>
         </div>
     </div>
+</header>
+
+<main>
+    <div id="banner"></div>
+
+    <!-- Filter bar -->
+    <section class="card filterbar" aria-label="เลือกช่วงเวลา">
+        <div class="segmented" role="group" aria-label="รูปแบบช่วงเวลา">
+            <button type="button" data-mode="month" aria-pressed="true">รายเดือน</button>
+            <button type="button" data-mode="fiscal" aria-pressed="false">ปีงบประมาณ</button>
+            <button type="button" data-mode="year" aria-pressed="false">ปี พ.ศ.</button>
+            <button type="button" data-mode="all" aria-pressed="false">ทั้งหมด</button>
+        </div>
+        <div class="period-nav" id="periodNav">
+            <button class="btn btn-icon" type="button" id="prevPeriod" aria-label="ช่วงก่อนหน้า"><i class="fa-solid fa-chevron-left"></i></button>
+            <select class="select" id="periodSelect" aria-label="เลือกช่วงเวลา"></select>
+            <button class="btn btn-icon" type="button" id="nextPeriod" aria-label="ช่วงถัดไป"><i class="fa-solid fa-chevron-right"></i></button>
+            <button class="btn" type="button" id="latestPeriod" title="ไปยังช่วงล่าสุดที่มีข้อมูล"><i class="fa-solid fa-clock-rotate-left"></i><span class="btn-text">ล่าสุด</span></button>
+        </div>
+        <div class="period-caption">
+            ช่วงข้อมูลที่แสดง
+            <strong id="periodLabel">–</strong>
+        </div>
+    </section>
+
+    <!-- KPI -->
+    <section class="kpis" aria-label="ตัวชี้วัดหลัก">
+        <article class="card kpi">
+            <div class="kpi-top"><span class="kpi-label">ผู้ป่วยสงสัย Stroke</span><span class="kpi-icon" style="background:#f1f5f9;color:#334155"><i class="fa-solid fa-users"></i></span></div>
+            <div class="kpi-value"><b class="num" id="k-total">–</b><span>ราย</span></div>
+            <div class="kpi-foot" id="k-total-foot"></div>
+        </article>
+        <article class="card kpi">
+            <div class="kpi-top"><span class="kpi-label">เข้า Fast Track</span><span class="kpi-icon" style="background:#eff6ff;color:#1d4ed8"><i class="fa-solid fa-bolt"></i></span></div>
+            <div class="kpi-value"><b class="num" id="k-ft">–</b><span id="k-ft-pct"></span></div>
+            <div class="kpi-foot" id="k-ft-foot"></div>
+        </article>
+        <article class="card kpi hero">
+            <div class="kpi-top"><span class="kpi-label">ได้รับ rt-PA</span><span class="kpi-icon" style="background:#ffe4e6;color:#be123c"><i class="fa-solid fa-syringe"></i></span></div>
+            <div class="kpi-value"><b class="num" id="k-rtpa">–</b><span id="k-rtpa-pct"></span></div>
+            <div class="meter" title="สัดส่วนผู้ป่วย Fast Track ที่ได้รับ rt-PA"><i id="k-rtpa-meter" style="width:0"></i></div>
+            <div class="kpi-foot" id="k-rtpa-foot"></div>
+        </article>
+        <article class="card kpi">
+            <div class="kpi-top"><span class="kpi-label">มาด้วย EMS</span><span class="kpi-icon" style="background:#ecfeff;color:#0e7490"><i class="fa-solid fa-truck-medical"></i></span></div>
+            <div class="kpi-value"><b class="num" id="k-ems">–</b><span id="k-ems-pct"></span></div>
+            <div class="kpi-foot" id="k-ems-foot"></div>
+        </article>
+        <article class="card kpi">
+            <div class="kpi-top"><span class="kpi-label">Refer ส่งต่อ</span><span class="kpi-icon" style="background:#fff7ed;color:#c2410c"><i class="fa-solid fa-share-from-square"></i></span></div>
+            <div class="kpi-value"><b class="num" id="k-refer">–</b><span id="k-refer-pct"></span></div>
+            <div class="kpi-foot" id="k-refer-foot"></div>
+        </article>
+    </section>
+
+    <!-- Trend + rt-PA reasons -->
+    <section class="grid-main">
+        <article class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">จำนวนผู้ป่วยรายเดือน</h2>
+                    <p class="card-sub" id="trendSub">Fast Track / Non-Fast และจำนวนที่ได้รับ rt-PA</p>
+                </div>
+                <div class="legend" aria-hidden="true">
+                    <span><i style="background:var(--s1)"></i>Fast Track</span>
+                    <span><i style="background:var(--s2)"></i>Non-Fast</span>
+                    <span><i class="line" style="background:var(--s3)"></i>ได้รับ rt-PA</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-box"><canvas id="trendChart" role="img" aria-label="กราฟจำนวนผู้ป่วยรายเดือน"></canvas></div>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">การให้ rt-PA และเหตุผลที่ไม่ให้</h2>
+                    <p class="card-sub">คลิกรายการเพื่อกรองตารางด้านล่าง</p>
+                </div>
+            </div>
+            <div class="card-body"><div class="barlist" id="rtpaList"></div></div>
+        </article>
+    </section>
+
+    <!-- Outcome / Arrival / Shift -->
+    <section class="grid-3">
+        <article class="card">
+            <div class="card-head"><div><h2 class="card-title">Outcome</h2><p class="card-sub">Admit / Refer ของผู้ป่วยในช่วงที่เลือก</p></div></div>
+            <div class="card-body" id="outcomeBox"></div>
+        </article>
+        <article class="card">
+            <div class="card-head"><div><h2 class="card-title">การมาโรงพยาบาล</h2><p class="card-sub">มาเอง / EMS / รับ Refer</p></div></div>
+            <div class="card-body"><div class="barlist" id="arrivalList"></div></div>
+        </article>
+        <article class="card">
+            <div class="card-head"><div><h2 class="card-title">เวรที่รับผู้ป่วย</h2><p class="card-sub">เช้า / บ่าย / ดึก</p></div></div>
+            <div class="card-body"><div class="barlist" id="shiftList"></div></div>
+        </article>
+    </section>
+
+    <!-- Refer-in by source hospital -->
+    <section class="grid-main">
+        <article class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">รับ Refer จากโรงพยาบาลต้นทาง รายเดือน</h2>
+                    <p class="card-sub" id="referTrendSub">จำนวนผู้ป่วยที่รับส่งต่อเข้ามา แยกตามโรงพยาบาล</p>
+                </div>
+                <div class="legend" id="referLegend" aria-hidden="true"></div>
+            </div>
+            <div class="card-body">
+                <div class="chart-box" style="height:260px"><canvas id="referChart" role="img" aria-label="กราฟจำนวนผู้ป่วยรับ Refer รายเดือน แยกตามโรงพยาบาล"></canvas></div>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">สรุปตามโรงพยาบาลต้นทาง</h2>
+                    <p class="card-sub" id="referSub">ในช่วงที่เลือก · คลิกเพื่อกรองตาราง</p>
+                </div>
+            </div>
+            <div class="card-body" id="referBox"></div>
+        </article>
+    </section>
+
+    <!-- Table -->
+    <section class="card" aria-label="รายชื่อผู้ป่วย">
+        <div class="card-head" style="padding-bottom:12px">
+            <div>
+                <h2 class="card-title">รายการผู้ป่วย</h2>
+                <p class="card-sub" id="tableSummary">–</p>
+            </div>
+            <button class="btn" type="button" onclick="exportCSV()" title="ดาวน์โหลดรายการที่แสดงเป็นไฟล์ CSV (เปิดด้วย Excel ได้)">
+                <i class="fa-solid fa-file-arrow-down"></i><span class="btn-text">ส่งออก CSV</span>
+            </button>
+        </div>
+        <div class="table-tools">
+            <label class="search">
+                <span class="sr-only">ค้นหา</span>
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input id="searchInput" type="search" placeholder="ค้นหา HN, ชื่อ Incharge, Oxygen…" autocomplete="off">
+            </label>
+            <div class="segmented" role="group" aria-label="กรองประเภท">
+                <button type="button" data-type="" aria-pressed="true">ทั้งหมด</button>
+                <button type="button" data-type="ft" aria-pressed="false">Fast Track</button>
+                <button type="button" data-type="nf" aria-pressed="false">Non-Fast</button>
+                <button type="button" data-type="rtpa" aria-pressed="false">ได้ rt-PA</button>
+            </div>
+            <div class="chips" id="chips"></div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="sortable" data-sort="date" scope="col">วันที่มา <i class="fa-solid fa-arrow-down-long" id="sortIcon"></i></th>
+                        <th scope="col">HN</th>
+                        <th scope="col">เวร</th>
+                        <th scope="col">ประเภท</th>
+                        <th scope="col">rt-PA</th>
+                        <th scope="col">Outcome</th>
+                        <th scope="col">มาโรงพยาบาลโดย</th>
+                        <th scope="col">Oxygen</th>
+                        <th scope="col">Incharge</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+        <div class="table-foot">
+            <p id="pageInfo"></p>
+            <div class="pager" id="pager"></div>
+        </div>
+    </section>
+
+    <p class="note" id="qualityNote"></p>
+</main>
+
+<div class="tip" id="tip" role="tooltip" aria-hidden="true"></div>
+
+<div class="modal-bg" id="modal" onclick="if (event.target === this) closeModal()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <header>
+            <h2 id="modalTitle">วิธีใช้และแหล่งข้อมูล</h2>
+            <button class="btn btn-icon" type="button" onclick="closeModal()" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button>
+        </header>
+        <section>
+            <h3 style="margin-top:0">การใช้งาน</h3>
+            <ul>
+                <li>เลือกช่วงเวลาได้ 4 แบบ: <b>รายเดือน</b>, <b>ปีงบประมาณ</b> (ต.ค.–ก.ย.), <b>ปี พ.ศ.</b> และ <b>ทั้งหมด</b> ใช้ปุ่ม ‹ › เพื่อเลื่อนช่วงเวลา</li>
+                <li>ตัวเลขเปรียบเทียบ (▲/▼) เทียบกับช่วงก่อนหน้าที่มีความยาวเท่ากัน</li>
+                <li>คลิกรายการในกราฟเหตุผล rt-PA, การมาโรงพยาบาล, เวร, Outcome หรือโรงพยาบาลต้นทาง เพื่อกรองตาราง</li>
+                <li><b>รับ Refer</b> แยกโรงพยาบาลจากข้อความในช่อง “มาโรงพยาบาลโดย” เช่น “refer ทุ่งเขาหลวง” → รพ.ทุ่งเขาหลวง</li>
+                <li>ปุ่ม <b>ส่งออก CSV</b> จะดาวน์โหลดเฉพาะรายการที่กรองอยู่ เปิดด้วย Excel ได้ทันที</li>
+            </ul>
+            <h3>นิยามตัวชี้วัด</h3>
+            <ul>
+                <li><b>Fast Track</b> = รายการที่บันทึก Outcome ในคอลัมน์ “Fast track”</li>
+                <li><b>% ได้รับ rt-PA</b> = จำนวนที่ได้รับ rt-PA ÷ จำนวนผู้ป่วย Fast Track</li>
+                <li><b>EMS</b> = มาโดย EMS / ALS / FR</li>
+                <li><b>วันที่</b> ใช้ “วัน/เดือน/ปี ที่มา รพ” หากปีบันทึกผิด (เช่น พ.ศ. หรือ 2 หลัก) ระบบจะแก้ให้อัตโนมัติ ถ้ายังไม่สมเหตุสมผลจะใช้วันที่ประทับเวลาแทน</li>
+            </ul>
+            <h3>แหล่งข้อมูล</h3>
+            <p style="margin:0">ข้อมูลดึงจาก Google Sheet ผ่าน Google Apps Script (Web App) หากเชื่อมต่อไม่ได้ ระบบจะแสดงข้อมูลตัวอย่างพร้อมแจ้งเตือน หากต้องการเปลี่ยนแหล่งข้อมูล ให้แก้ค่า <code>GAS_API_URL</code> ในไฟล์นี้ (Deploy เป็น Web app และตั้ง Who has access = Anyone)</p>
+        </section>
+        <footer><button class="btn btn-primary" type="button" onclick="closeModal()">เข้าใจแล้ว</button></footer>
+    </div>
+</div>
 
 <script>
-    const USE_GAS_API = true;
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzGEMoG9XIySDmT-T0vE2xgFzJkTIXuK-S2x46zWKrTzYpYQJms21pdAfX50BBnvDa0/exec';
-    const GAS_FETCH_TIMEOUT_MS = 45000;
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzGEMoG9XIySDmT-T0vE2xgFzJkTIXuK-S2x46zWKrTzYpYQJms21pdAfX50BBnvDa0/exec';
+const GAS_FETCH_TIMEOUT_MS = 45000;
+const PAGE_SIZE = 20;
+const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_MONTHS_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const COLORS = { s1: '#257de0', s2: '#f47230', s3: '#00b894', neutral: '#94a3b8', grid: '#eef2f6', axis: '#cbd5e1', ink2: '#64748b' };
 
-    const rawData = [
-        { date: "7/8/2024", hn: "50502", rtpa: "ให้ rt-PA", outcome: "Admit", shift_transport: "มาเอง", incharge: "-", oxygen: "-" },
-        { date: "21/8/2024", hn: "26948", rtpa: "ให้ rt-PA", outcome: "Admit", shift_transport: "มาเอง", incharge: "-", oxygen: "-" },
-        { date: "13/10/2024", hn: "75165", rtpa: "ให้ rt-PA", outcome: "Refer", shift_transport: "เช้ามาเอง", incharge: "-", oxygen: "-" },
-        { date: "24/4/2026", hn: "121396", rtpa: "ไม่ให้ rt-PA เพราะปัจจัยอื่นๆ", outcome: "Admit", shift_transport: "บ่าย refer ทุ่งเขาหลวง", incharge: "พิณทอง", oxygen: "On RA" },
-        { date: "26/4/2026", hn: "9488", rtpa: "ไม่ให้ rt-PA เพราะปัจจัยอื่นๆ", outcome: "Admit", shift_transport: "เช้า refer", incharge: "นิภาพร", oxygen: "On RA" },
-        { date: "30/4/2026", hn: "91075", rtpa: "ไม่ให้ rt-PA เพราะปัจจัยอื่นๆ", outcome: "Admit", shift_transport: "บ่ายมาเอง", incharge: "สราลี", oxygen: "On RA" }
-    ];
+const SAMPLE_ROWS = [
+    { 'ประทับเวลา': '2026-04-24T03:00:00.000Z', 'วัน/เดือน/ปี ที่มา รพ': '2026-04-23T17:00:00.000Z', HN: '121396', 'rt-PA(ยา)': 'ให้ rt - PA', 'Fast track': 'Admit', 'Non Fast': '', 'เวร': 'บ่าย', 'มาโรงพยาบาลโดย': 'EMS(ALS,FR)', 'ชื่อ Incharge': 'ตัวอย่าง', 'Oxygen support': 'On RA' },
+    { 'ประทับเวลา': '2026-04-26T03:00:00.000Z', 'วัน/เดือน/ปี ที่มา รพ': '2026-04-25T17:00:00.000Z', HN: '9488', 'rt-PA(ยา)': 'ไม่ให้ rt - PA เพราะ  NIHSS < 4', 'Fast track': 'Admit', 'Non Fast': '', 'เวร': 'เช้า', 'มาโรงพยาบาลโดย': 'มาเอง', 'ชื่อ Incharge': 'ตัวอย่าง', 'Oxygen support': 'On RA' },
+    { 'ประทับเวลา': '2026-04-30T03:00:00.000Z', 'วัน/เดือน/ปี ที่มา รพ': '2026-04-29T17:00:00.000Z', HN: '91075', 'rt-PA(ยา)': 'ไม่ให้ rt - PA เพราะ  non Fast', 'Fast track': '', 'Non Fast': 'Admit', 'เวร': 'ดึก', 'มาโรงพยาบาลโดย': 'refer ทุ่งเขาหลวง', 'ชื่อ Incharge': 'ตัวอย่าง', 'Oxygen support': '' },
+    { 'ประทับเวลา': '2026-03-13T03:00:00.000Z', 'วัน/เดือน/ปี ที่มา รพ': '2026-03-12T17:00:00.000Z', HN: '75165', 'rt-PA(ยา)': 'ไม่ให้ rt - PA เพราะ Hemorrhage', 'Fast track': 'Refer', 'Non Fast': '', 'เวร': 'เช้า', 'มาโรงพยาบาลโดย': 'EMS , FR', 'ชื่อ Incharge': 'ตัวอย่าง', 'Oxygen support': 'On ETT' }
+];
 
-    let charts = {};
-    let allData = [];
-    let currentTableData = [];
-    let currentTablePage = 1;
-    let periodMode = 'month';
-    let latestMonth = '';
-    let latestYear = '';
-    const TABLE_PAGE_SIZE = 20;
-    const REPORT_YEAR_START = 2024;
-    const REPORT_YEAR_END = 2032;
-    const REPORT_YEARS = Array.from(
-        { length: REPORT_YEAR_END - REPORT_YEAR_START + 1 },
-        (_, index) => String(REPORT_YEAR_START + index)
+/* ---------------- State ---------------- */
+const state = {
+    rows: [],
+    source: 'loading',
+    loadedAt: null,
+    mode: 'month',
+    periodKey: '',
+    tableType: '',
+    filters: {},        // { rtpa, arrival, shift, outcome }
+    search: '',
+    sortDir: 'desc',
+    page: 1,
+    issues: { fixedYear: 0, fallbackDate: 0, noDate: 0 }
+};
+let trendChart = null;
+let referChart = null;
+// referring hospitals: colour follows the hospital (ranked once on the full dataset), never the filtered rank
+const HOSP_SLOTS = ['#6a4ce2', '#f2a600'];   // violet, yellow (validated pair); the rest fold into "อื่น ๆ"
+const HOSP_OTHER = 'รพ.อื่น ๆ';
+let hospColors = {};
+
+/* ---------------- Parsing ---------------- */
+function clean(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+
+// Google Sheets returns dates as ISO UTC (Thai midnight = 17:00Z previous day). Shift +7h and read the UTC parts.
+function toThaiParts(value) {
+    const text = clean(value);
+    if (!text) return null;
+    let y, m, d;
+    const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})T/);
+    const dmy = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+    if (iso) {
+        const dt = new Date(text);
+        if (isNaN(dt)) return null;
+        const t = new Date(dt.getTime() + 7 * 3600 * 1000);
+        y = t.getUTCFullYear(); m = t.getUTCMonth(); d = t.getUTCDate();
+    } else if (dmy) {
+        d = +dmy[1]; m = +dmy[2] - 1; y = +dmy[3];
+        if (y < 100) y += 2500;  // 2-digit Thai year
+    } else {
+        const dt = new Date(text);
+        if (isNaN(dt)) return null;
+        y = dt.getFullYear(); m = dt.getMonth(); d = dt.getDate();
+    }
+    return { y, m, d };
+}
+
+function fixYear(y) {
+    if (y >= 2400) return y - 543;               // พ.ศ.
+    if (y >= 1940 && y < 2000) return y + 57;    // พ.ศ. 2 หลักที่ Sheet ตีความเป็น 19xx (67 → 1967 → 2024)
+    return y;
+}
+
+function resolveDate(arrivalRaw, stampRaw) {
+    const stampP = toThaiParts(stampRaw);
+    const stamp = stampP ? new Date(stampP.y, stampP.m, stampP.d) : null;
+    const arrP = toThaiParts(arrivalRaw);
+    if (arrP) {
+        const fy = fixYear(arrP.y);
+        const arr = new Date(fy, arrP.m, arrP.d);
+        const plausible = !stamp || Math.abs(stamp - arr) <= 60 * 86400000;
+        if (plausible) return { date: arr, fixed: fy !== arrP.y, fallback: false };
+    }
+    if (stamp) return { date: stamp, fixed: false, fallback: !!arrP };
+    return { date: null, fixed: false, fallback: false };
+}
+
+function classifyRtpa(text) {
+    const t = clean(text).toLowerCase().replace(/\s/g, '');
+    if (!t) return 'ไม่ระบุ';
+    if (t.includes('ไม่ใช่stroke') || t.includes('dxอื่น')) return 'ไม่ใช่ Stroke / Dx อื่น';
+    if (!t.includes('ไม่ให้') && !t.includes('ไม่ได้') && t.includes('ให้')) return 'ได้รับ rt-PA';
+    if (t.includes('nonfast')) return 'Non-Fast (เกินเวลา)';
+    if (t.includes('nihss')) return 'NIHSS < 4';
+    if (t.includes('hemorrhage')) return 'Hemorrhage';
+    if (t.includes('infarction')) return 'Infarction';
+    if (t.includes('ปฏิเสธ')) return 'ผู้ป่วยปฏิเสธการรับยา';
+    if (t.includes('ปัจจัยอื่น')) return 'ปัจจัยอื่น ๆ';
+    return 'อื่น ๆ';
+}
+
+function classifyArrival(text) {
+    const t = clean(text).toLowerCase();
+    if (!t) return 'ไม่ระบุ';
+    if (t.includes('refer')) return 'รับ Refer';
+    if (t.includes('ems') || t.includes('als') || /\bfr\b/.test(t)) return 'EMS';
+    if (t.includes('มาเอง')) return 'มาเอง';
+    return 'อื่น ๆ';
+}
+
+// โรงพยาบาลลูกข่ายที่รู้จัก (รวมคำสะกดผิดที่พบบ่อย)
+const NETWORK_UNITS = [
+    { label: 'รพ.ทุ่งเขาหลวง', keywords: ['ทุ่งเขาหลวง', 'ทุ่งเขาหลาง', 'thung khao luang', 'thungkhaoluang'] },
+    { label: 'รพ.อาจสามารถ', keywords: ['อาจสามารถ', 'atchasamat', 'at samat', 'atsamat'] },
+    { label: 'รพ.ธวัชบุรี', keywords: ['ธวัชบุรี', 'thawat buri', 'thawatburi'] }
+];
+
+// "refer ทุ่งเขาหลวง" → "รพ.ทุ่งเขาหลวง"
+function referHospital(text) {
+    const lower = clean(text).toLowerCase();
+    const known = NETWORK_UNITS.find(u => u.keywords.some(k => lower.includes(k.toLowerCase())));
+    if (known) return known.label;
+    const name = clean(text)
+        .replace(/refer(red)?|รับ\s*ส่งต่อ|ส่งต่อ|จาก/gi, ' ')
+        .replace(/โรงพยาบาล|รพ\.?/g, ' ')
+        .replace(/\s+/g, ' ').trim();
+    return name ? `รพ.${name}` : 'ไม่ระบุ รพ.';
+}
+
+function normalizeShift(text) {
+    const t = clean(text);
+    if (t.includes('เช้า')) return 'เช้า';
+    if (t.includes('บ่าย')) return 'บ่าย';
+    if (t.includes('ดึก')) return 'ดึก';
+    return 'ไม่ระบุ';
+}
+
+function normalizeOutcome(text) {
+    const t = clean(text).toLowerCase();
+    if (t.includes('admit')) return 'Admit';
+    if (t.includes('refer')) return 'Refer';
+    return t ? clean(text) : 'ไม่ระบุ';
+}
+
+// match header names exactly first, then ignoring case / spaces / punctuation
+const normKey = k => String(k || '').toLowerCase().replace(/[\s_\-().\/]+/g, '');
+function pick(item, keys) {
+    if (!item || typeof item !== 'object') return '';
+    for (const k of keys) if (item[k] != null && clean(item[k]) !== '') return item[k];
+    const map = {};
+    Object.keys(item).forEach(k => { map[normKey(k)] = k; });
+    for (const k of keys) {
+        const real = map[normKey(k)];
+        if (real && item[real] != null && clean(item[real]) !== '') return item[real];
+    }
+    return '';
+}
+
+function parseRow(item) {
+    const ftOutcome = clean(pick(item, ['Fast track', 'Fast Track', 'fast_track']));
+    const nfOutcome = clean(pick(item, ['Non Fast', 'Non fast', 'non_fast']));
+    const rtpaRaw = clean(pick(item, ['rt-PA(ยา)', 'rt-PA', 'rtpa', 'rt_pa', 'ได้รับ rt-PA', 'ยา rt-PA']));
+    const transportRaw = clean(pick(item, ['มาโรงพยาบาลโดย', 'เวรมาโรงพยาบาลโดย', 'Transport', 'transport', 'การมาโรงพยาบาล']));
+    // คอลัมน์โรงพยาบาลต้นทาง (ถ้ามีแยกใน Sheet)
+    const referCol = clean(pick(item, ['รับรีเฟอลูกข่าย', 'รับ refer ลูกข่าย', 'ลูกข่าย', 'รพ.ลูกข่าย', 'Refer จาก', 'refer_from', 'Refer from', 'โรงพยาบาลต้นทาง', 'หน่วยส่งต่อ', 'สถานพยาบาลต้นทาง']));
+    const arrivalRaw = transportRaw || (referCol ? `refer ${referCol}` : '');
+    const isReferIn = classifyArrival(arrivalRaw) === 'รับ Refer' || !!referCol;
+    const r = resolveDate(
+        pick(item, ['วัน/เดือน/ปี ที่มา รพ', 'วันที่มา รพ', 'วันที่มาโรงพยาบาล', 'วันที่', 'วันเดือนปี', 'Date', 'date']),
+        pick(item, ['ประทับเวลา', 'Timestamp', 'timestamp'])
     );
-
-    const thaiMonths = [
-        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
-        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
-    ];
-
-    const thaiMonthShorts = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-
-    const networkReferralUnits = [
-        {
-            label: 'ทุ่งเขาหลวง',
-            keywords: ['ทุ่งเขาหลวง', 'ทุ่งเขาหลาง', 'thung khao luang', 'thungkhaoluang']
-        },
-        {
-            label: 'อาจสามารถ',
-            keywords: ['อาจสามารถ', 'atchasamat', 'at samat', 'atsamat']
-        },
-        {
-            label: 'ธวัชบุรี',
-            keywords: ['ธวัชบุรี', 'thawat buri', 'thawatburi']
-        }
-    ];
-
-    const networkReferralColors = ['#0284c7', '#16a34a', '#f97316'];
-
-    const barValueLabelsPlugin = {
-        id: 'barValueLabels',
-        afterDatasetsDraw(chart, args, options) {
-            const { ctx } = chart;
-            const color = options.color || '#0f172a';
-            const fontSize = options.fontSize || 12;
-            const formatter = options.formatter || (value => value);
-            const showZero = options.showZero === true;
-
-            ctx.save();
-            ctx.fillStyle = color;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'bottom';
-            ctx.font = `700 ${fontSize}px Prompt, sans-serif`;
-
-            chart.data.datasets.forEach((dataset, datasetIndex) => {
-                const meta = chart.getDatasetMeta(datasetIndex);
-                if (meta.hidden) return;
-
-                meta.data.forEach((bar, index) => {
-                    const value = Number(dataset.data[index]) || 0;
-                    if (!showZero && value === 0) return;
-
-                    ctx.fillText(formatter(value), bar.x, bar.y - 6);
-                });
-            });
-
-            ctx.restore();
-        }
+    const rtpaCat = classifyRtpa(rtpaRaw);
+    const type = ftOutcome ? 'ft' : 'nf'; // บันทึก Outcome ในคอลัมน์ "Fast track" = เข้า Fast Track
+    return {
+        date: r.date,
+        fixedYear: r.fixed,
+        fallbackDate: r.fallback,
+        hn: clean(pick(item, ['HN', 'hn', 'เลข HN', 'เลขที่ HN', 'Hospital Number'])),
+        type,
+        rtpaRaw,
+        rtpaCat,
+        rtpaGiven: rtpaCat === 'ได้รับ rt-PA',
+        outcome: normalizeOutcome(ftOutcome || nfOutcome),
+        shift: normalizeShift(pick(item, ['เวร', 'shift'])),
+        arrivalRaw: arrivalRaw || '-',
+        arrival: isReferIn ? 'รับ Refer' : classifyArrival(arrivalRaw),
+        referFrom: isReferIn ? referHospital(referCol || arrivalRaw) : '',
+        incharge: clean(pick(item, ['ชื่อ Incharge', 'Incharge', 'incharge', 'ผู้รับผิดชอบ'])) || '-',
+        oxygen: clean(pick(item, ['Oxygen support', 'Oxygen', 'oxygen', 'ออกซิเจน'])) || '-'
     };
+}
 
-    function openInstructions() {
-        const modal = document.getElementById('instructionModal');
-        const modalContent = modal.querySelector('div');
-        modal.classList.remove('hidden');
-        setTimeout(() => {
-            modal.classList.remove('opacity-0');
-            modalContent.classList.remove('scale-95');
-        }, 10);
+/* ---------------- Periods ---------------- */
+const pad = n => String(n).padStart(2, '0');
+const monthKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+const fiscalYearOf = d => d.getMonth() >= 9 ? d.getFullYear() + 1 : d.getFullYear(); // ปีงบ ค.ศ. (ต.ค.–ก.ย.)
+const be = y => y + 543;
+
+function periodKeyOf(d, mode) {
+    if (mode === 'month') return monthKey(d);
+    if (mode === 'fiscal') return String(fiscalYearOf(d));
+    if (mode === 'year') return String(d.getFullYear());
+    return 'all';
+}
+
+function periodLabel(key, mode) {
+    if (mode === 'month') { const [y, m] = key.split('-').map(Number); return `${TH_MONTHS[m - 1]} ${be(y)}`; }
+    if (mode === 'fiscal') { const y = +key; return `ปีงบประมาณ ${be(y)} (ต.ค. ${be(y - 1)} – ก.ย. ${be(y)})`; }
+    if (mode === 'year') return `ปี พ.ศ. ${be(+key)}`;
+    return 'ข้อมูลทั้งหมด';
+}
+
+function prevKey(key, mode) {
+    if (mode === 'month') { let [y, m] = key.split('-').map(Number); m -= 1; if (m === 0) { m = 12; y -= 1; } return `${y}-${pad(m)}`; }
+    if (mode === 'fiscal' || mode === 'year') return String(+key - 1);
+    return null;
+}
+
+function availableKeys(mode) {
+    if (mode === 'all') return ['all'];
+    const set = new Set(state.rows.filter(r => r.date).map(r => periodKeyOf(r.date, mode)));
+    return [...set].sort().reverse(); // newest first
+}
+
+function rowsInPeriod(key, mode) {
+    if (mode === 'all') return state.rows;
+    return state.rows.filter(r => r.date && periodKeyOf(r.date, mode) === key);
+}
+
+/* months shown on the trend chart for the current period */
+function trendMonths() {
+    const dated = state.rows.filter(r => r.date);
+    if (!dated.length) return [];
+    const list = [];
+    let start, end;
+    if (state.mode === 'month') {
+        const [y, m] = state.periodKey.split('-').map(Number);
+        end = new Date(y, m - 1, 1); start = new Date(y, m - 12, 1);
+    } else if (state.mode === 'fiscal') {
+        const y = +state.periodKey; start = new Date(y - 1, 9, 1); end = new Date(y, 8, 1);
+    } else if (state.mode === 'year') {
+        const y = +state.periodKey; start = new Date(y, 0, 1); end = new Date(y, 11, 1);
+    } else {
+        const times = dated.map(r => r.date.getTime());
+        const mn = new Date(Math.min(...times)), mx = new Date(Math.max(...times));
+        start = new Date(mn.getFullYear(), mn.getMonth(), 1); end = new Date(mx.getFullYear(), mx.getMonth(), 1);
     }
+    for (let d = new Date(start); d <= end; d.setMonth(d.getMonth() + 1)) list.push(monthKey(d));
+    return list;
+}
 
-    function closeInstructions() {
-        const modal = document.getElementById('instructionModal');
-        const modalContent = modal.querySelector('div');
-        modal.classList.add('opacity-0');
-        modalContent.classList.add('scale-95');
-        setTimeout(() => modal.classList.add('hidden'), 300);
+/* ---------------- Rendering ---------------- */
+const fmt = n => n.toLocaleString('th-TH');
+const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function summarize(rows) {
+    const ft = rows.filter(r => r.type === 'ft');
+    return {
+        total: rows.length,
+        ft: ft.length,
+        rtpa: rows.filter(r => r.rtpaGiven).length,
+        ems: rows.filter(r => r.arrival === 'EMS').length,
+        refer: rows.filter(r => r.outcome === 'Refer').length
+    };
+}
+
+function deltaHTML(cur, prev, unit) {
+    if (prev == null) return '';
+    const diff = cur - prev;
+    const word = state.mode === 'month' ? 'เดือนก่อน' : state.mode === 'fiscal' ? 'ปีงบก่อน' : 'ปีก่อน';
+    if (diff === 0) return `<span class="delta">= เท่ากับ${word}</span>`;
+    const arrow = diff > 0 ? '▲' : '▼';
+    return `<span class="delta num">${arrow} ${fmt(Math.abs(Math.round(diff * 10) / 10))}${unit || ''}</span> จาก${word}`;
+}
+
+function setText(id, v) { document.getElementById(id).textContent = v; }
+
+function renderKPIs(rows) {
+    const s = summarize(rows);
+    const pk = prevKey(state.periodKey, state.mode);
+    const hasPrev = pk && state.rows.some(r => r.date && periodKeyOf(r.date, state.mode) === pk);
+    const p = hasPrev ? summarize(rowsInPeriod(pk, state.mode)) : null;
+
+    setText('k-total', fmt(s.total));
+    document.getElementById('k-total-foot').innerHTML = p ? deltaHTML(s.total, p.total, ' ราย') : state.mode === 'all' ? 'ตั้งแต่เริ่มบันทึกข้อมูล' : 'ไม่มีข้อมูลช่วงก่อนหน้า';
+
+    setText('k-ft', fmt(s.ft));
+    setText('k-ft-pct', s.total ? `${pct(s.ft, s.total)}%` : '');
+    document.getElementById('k-ft-foot').innerHTML = `ของผู้ป่วยทั้งหมด · Non-Fast ${fmt(s.total - s.ft)} ราย`;
+
+    const rate = pct(s.rtpa, s.ft);
+    setText('k-rtpa', fmt(s.rtpa));
+    setText('k-rtpa-pct', s.ft ? `${rate}% ของ Fast Track` : '');
+    document.getElementById('k-rtpa-meter').style.width = `${Math.min(rate, 100)}%`;
+    document.getElementById('k-rtpa-foot').innerHTML = p && p.ft ? deltaHTML(rate, pct(p.rtpa, p.ft), ' จุด%') : 'คิดจากผู้ป่วยที่เข้า Fast Track';
+
+    setText('k-ems', fmt(s.ems));
+    setText('k-ems-pct', s.total ? `${pct(s.ems, s.total)}%` : '');
+    document.getElementById('k-ems-foot').innerHTML = p ? deltaHTML(s.ems, p.ems, ' ราย') : 'EMS / ALS / FR';
+
+    setText('k-refer', fmt(s.refer));
+    setText('k-refer-pct', s.total ? `${pct(s.refer, s.total)}%` : '');
+    document.getElementById('k-refer-foot').innerHTML = p ? deltaHTML(s.refer, p.refer, ' ราย') : 'ส่งต่อโรงพยาบาลอื่น';
+}
+
+/* ---------- Shared tooltip (ใช้ร่วมกันทั้งกราฟและแถบรายการ) ---------- */
+const FIELD_GET = { rtpa: r => r.rtpaCat, arrival: r => r.arrival, shift: r => r.shift, outcome: r => r.outcome, hospital: r => r.referFrom };
+const monthTitle = k => { const [y, m] = k.split('-').map(Number); return `${TH_MONTHS[m - 1]} ${be(y)}`; };
+const monthTick = k => { const [y, m] = k.split('-').map(Number); return `${TH_MONTHS_SHORT[m - 1]} ${String(be(y)).slice(2)}`; };
+
+function tipHTML({ title, sub, rows, foot }) {
+    return `<div class="tip-title">${esc(title)}</div>${sub ? `<div class="tip-sub">${esc(sub)}</div>` : ''}
+        <div class="tip-rows">${rows.map(r => `<div class="tip-row${r.strong ? ' strong' : ''}">
+            <i class="${r.line ? 'line' : r.color ? '' : 'blank'}" style="${r.color ? `background:${r.color}` : ''}"></i>
+            <span>${esc(r.label)}</span><b class="num">${typeof r.value === 'number' ? fmt(r.value) : r.value}</b><small class="num">${r.pct != null ? r.pct : ''}</small>
+        </div>`).join('')}</div>${foot ? `<div class="tip-foot">${foot}</div>` : ''}`;
+}
+
+function showTip(html, x, y) {
+    const el = document.getElementById('tip');
+    el.innerHTML = html;
+    el.classList.add('show');
+    const w = el.offsetWidth, h = el.offsetHeight, pad = 10;
+    let left = x + 16;
+    if (left + w > innerWidth - pad) left = x - w - 16;
+    left = Math.max(pad, left);
+    let top = y - h / 2;
+    top = Math.min(Math.max(pad, top), innerHeight - h - pad);
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+}
+function hideTip() { document.getElementById('tip').classList.remove('show'); }
+
+/* tooltip for a clickable breakdown item (rt-PA reason, arrival, shift, outcome, hospital) */
+function fieldTipHTML(field, value) {
+    const period = rowsInPeriod(state.periodKey, state.mode);
+    const rs = period.filter(r => FIELD_GET[field](r) === value);
+    const n = rs.length;
+    const ft = rs.filter(r => r.type === 'ft').length;
+    const rows = [
+        { label: 'จำนวนผู้ป่วย', value: n, pct: `${pct(n, period.length)}%`, strong: false },
+        { label: 'Fast Track', value: ft, color: COLORS.s1, pct: `${pct(ft, n)}%` },
+        { label: 'Non-Fast', value: n - ft, color: COLORS.s2, pct: `${pct(n - ft, n)}%` }
+    ];
+    if (field !== 'rtpa') rows.push({ label: 'ได้รับ rt-PA', value: rs.filter(r => r.rtpaGiven).length, color: COLORS.s3, line: true, pct: ft ? `${pct(rs.filter(r => r.rtpaGiven).length, ft)}%` : '' });
+    if (field !== 'outcome') {
+        const ad = rs.filter(r => r.outcome === 'Admit').length, rf = rs.filter(r => r.outcome === 'Refer').length;
+        rows.push({ label: 'Admit', value: ad, pct: `${pct(ad, n)}%`, strong: true }, { label: 'Refer ต่อ', value: rf, pct: `${pct(rf, n)}%` });
     }
-
-    function parseDateValue(value) {
-        if (!value) return null;
-
-        if (value instanceof Date && !Number.isNaN(value.getTime())) {
-            return value;
-        }
-
-        const text = String(value).trim();
-        if (!text) return null;
-
-        if (text.includes('T')) {
-            const isoDate = new Date(text);
-            if (!Number.isNaN(isoDate.getTime())) return isoDate;
-        }
-
-        const slashMatch = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-        if (slashMatch) {
-            const day = Number(slashMatch[1]);
-            const month = Number(slashMatch[2]) - 1;
-            let year = Number(slashMatch[3]);
-            if (year > 2400) year -= 543;
-            const parsed = new Date(year, month, day);
-            if (!Number.isNaN(parsed.getTime())) return parsed;
-        }
-
-        const parsed = new Date(text);
-        return Number.isNaN(parsed.getTime()) ? null : parsed;
+    if (field === 'hospital') {
+        const refer = period.filter(r => r.referFrom).length;
+        rows[0].pct = `${pct(n, refer)}%`;
+        rows[0].label = 'รับ Refer (สัดส่วนจากยอดรับ Refer)';
     }
+    const active = state.filters[field] === value;
+    return tipHTML({
+        title: value,
+        sub: periodLabel(state.periodKey, state.mode),
+        rows,
+        foot: `<i class="fa-solid fa-arrow-pointer"></i> ${active ? 'คลิกอีกครั้งเพื่อยกเลิกตัวกรอง' : 'คลิกเพื่อกรองตารางผู้ป่วย'}`
+    });
+}
 
-    function pad2(value) {
-        return String(value).padStart(2, '0');
+/* ---------- Chart.js plugins & shared options ---------- */
+// light band behind the hovered month
+const hoverBandPlugin = {
+    id: 'hoverBand',
+    beforeDatasetsDraw(chart) {
+        const active = chart.tooltip && chart.tooltip.getActiveElements();
+        if (!active || !active.length) return;
+        const { ctx, chartArea, scales: { x } } = chart;
+        const step = (x.right - x.left) / Math.max(chart.data.labels.length, 1);
+        const cx = x.getPixelForValue(active[0].index);
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.05)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(cx - step / 2 + 2, chartArea.top, step - 4, chartArea.bottom - chartArea.top, 6);
+        else ctx.rect(cx - step / 2 + 2, chartArea.top, step - 4, chartArea.bottom - chartArea.top);
+        ctx.fill();
+        ctx.restore();
     }
-
-    function formatDisplayDate(dateValue, fallback) {
-        const parsed = parseDateValue(dateValue);
-        if (!parsed) return fallback || '-';
-        return `${parsed.getDate()}/${parsed.getMonth() + 1}/${parsed.getFullYear()}`;
-    }
-
-    function getMonthKey(date) {
-        return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
-    }
-
-    function normalizeText(value) {
-        return String(value || '').trim();
-    }
-
-    function normalizeFieldKey(value) {
-        return normalizeText(value)
-            .toLowerCase()
-            .replace(/[\s_\-:()/.]+/g, '');
-    }
-
-    function escapeHtml(value) {
-        return normalizeText(value)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
-
-    function getFirstFilledValue(record, keys, fallback = '') {
-        if (!record || typeof record !== 'object') return fallback;
-
-        for (const key of keys) {
-            if (!Object.prototype.hasOwnProperty.call(record, key)) continue;
-
-            const value = record[key];
-            if (value !== undefined && value !== null && String(value).trim() !== '') {
-                return value;
-            }
-        }
-
-        const normalizedRecordKeys = Object.keys(record).reduce((map, key) => {
-            map[normalizeFieldKey(key)] = key;
-            return map;
-        }, {});
-
-        for (const key of keys) {
-            const actualKey = normalizedRecordKeys[normalizeFieldKey(key)];
-            if (!actualKey) continue;
-
-            const value = record[actualKey];
-            if (value !== undefined && value !== null && String(value).trim() !== '') {
-                return value;
-            }
-        }
-
-        return fallback;
-    }
-
-    function getNetworkReferralUnit(row) {
-        const sourceText = normalizeText(row.shift_transport).toLowerCase();
-        if (!sourceText) return null;
-
-        return networkReferralUnits.find(unit =>
-            unit.keywords.some(keyword => sourceText.includes(keyword.toLowerCase()))
-        ) || null;
-    }
-
-    function getSelectedChartYear() {
-        if (periodMode === 'year') {
-            return document.getElementById('yearPicker').value || latestYear;
-        }
-
-        const selectedMonth = document.getElementById('monthPicker').value || latestMonth;
-        return selectedMonth ? selectedMonth.split('-')[0] : latestYear;
-    }
-
-    function createEmptyNetworkCounts() {
-        return networkReferralUnits.reduce((counts, unit) => {
-            counts[unit.label] = 0;
-            return counts;
-        }, {});
-    }
-
-    function buildMonthlyNetworkReferralData(year) {
-        const monthlyCounts = Array.from({ length: 12 }, createEmptyNetworkCounts);
-
-        allData.forEach(row => {
-            if (!row.parsedDate || row.yearKey !== year) return;
-            const unit = getNetworkReferralUnit(row);
-            if (!unit) return;
-
-            monthlyCounts[row.parsedDate.getMonth()][unit.label] += 1;
-        });
-
-        return {
-            labels: thaiMonthShorts,
-            datasets: networkReferralUnits.map((unit, index) => ({
-                label: unit.label,
-                data: monthlyCounts.map(month => month[unit.label]),
-                backgroundColor: networkReferralColors[index],
-                borderRadius: 10,
-                borderSkipped: false,
-                maxBarThickness: 32
-            }))
-        };
-    }
-
-    function buildYearlyNetworkReferralData() {
-        const yearlyCounts = REPORT_YEARS.reduce((countsByYear, year) => {
-            countsByYear[year] = createEmptyNetworkCounts();
-            return countsByYear;
-        }, {});
-
-        allData.forEach(row => {
-            if (!row.yearKey || !yearlyCounts[row.yearKey]) return;
-            const unit = getNetworkReferralUnit(row);
-            if (!unit) return;
-
-            yearlyCounts[row.yearKey][unit.label] += 1;
-        });
-
-        return {
-            labels: REPORT_YEARS.map(year => String(Number(year) + 543)),
-            datasets: networkReferralUnits.map((unit, index) => ({
-                label: unit.label,
-                data: REPORT_YEARS.map(year => yearlyCounts[year][unit.label]),
-                backgroundColor: networkReferralColors[index],
-                borderRadius: 10,
-                borderSkipped: false,
-                maxBarThickness: 44
-            }))
-        };
-    }
-
-    function parseMockRow(data) {
-        const parsedDate = parseDateValue(data.date);
-        return {
-            date: formatDisplayDate(data.date, data.date || '-'),
-            parsedDate,
-            monthKey: parsedDate ? getMonthKey(parsedDate) : '',
-            yearKey: parsedDate ? String(parsedDate.getFullYear()) : '',
-            hn: normalizeText(data.hn),
-            rtpa: normalizeText(data.rtpa),
-            outcome: normalizeText(data.outcome),
-            shift_transport: normalizeText(data.shift_transport),
-            incharge: normalizeText(data.incharge) || '-',
-            oxygen: normalizeText(data.oxygen) || '-'
-        };
-    }
-
-    function isRtpaGiven(row) {
-        const text = row.rtpa.toLowerCase();
-        return (text.includes('ให้') || text.includes('rt')) && !text.includes('ไม่ให้') && !text.includes('ไม่ได้');
-    }
-
-    function initDashboard() {
-        Chart.defaults.font.family = "'Prompt', sans-serif";
-        Chart.defaults.color = '#475569';
-
-        if (USE_GAS_API && GAS_API_URL && GAS_API_URL !== 'YOUR_WEB_APP_URL_HERE') {
-            fetchDataFromGAS(GAS_API_URL);
-        } else {
-            loadDashboardData(rawData.map(parseMockRow));
-        }
-    }
-
-    function loadDashboardData(data) {
-        allData = data
-            .filter(row => row && (row.hn || row.date || row.outcome || row.rtpa))
-            .sort((a, b) => {
-                const left = a.parsedDate ? a.parsedDate.getTime() : 0;
-                const right = b.parsedDate ? b.parsedDate.getTime() : 0;
-                return right - left;
+};
+// total label above selected stacks only (selective labelling)
+const totalLabelPlugin = {
+    id: 'totalLabel',
+    afterDatasetsDraw(chart, _, opts) {
+        const indices = (opts && opts.indices) || [];
+        if (!indices.length) return;
+        const { ctx } = chart;
+        ctx.save();
+        ctx.font = "700 12px 'Noto Sans Thai', 'Segoe UI', sans-serif";
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        indices.forEach(i => {
+            let top = Infinity, total = 0, x = null;
+            chart.data.datasets.forEach((ds, di) => {
+                if (ds.type === 'line' || !chart.isDatasetVisible(di)) return;
+                const v = ds.data[i] || 0;
+                total += v;
+                const el = chart.getDatasetMeta(di).data[i];
+                if (el && v > 0) { top = Math.min(top, el.y); x = el.x; }
             });
-
-        setupPeriodControls();
-        applyPeriodFilter();
-    }
-
-    function setupPeriodControls() {
-        const currentDate = new Date();
-        const currentYear = String(currentDate.getFullYear());
-        const latestDatedRow = allData.find(row => row.parsedDate);
-        latestMonth = latestDatedRow ? latestDatedRow.monthKey : getMonthKey(currentDate);
-        latestYear = latestDatedRow
-            ? latestDatedRow.yearKey
-            : REPORT_YEARS.includes(currentYear)
-                ? currentYear
-                : REPORT_YEARS[REPORT_YEARS.length - 1];
-
-        const monthPicker = document.getElementById('monthPicker');
-        const yearPicker = document.getElementById('yearPicker');
-
-        monthPicker.value = latestMonth;
-        yearPicker.innerHTML = '';
-
-        const availableYears = [...new Set([...REPORT_YEARS, latestYear].filter(Boolean))]
-            .sort((a, b) => Number(a) - Number(b));
-
-        availableYears.forEach(year => {
-            const option = document.createElement('option');
-            option.value = year;
-            option.textContent = Number(year) + 543;
-            yearPicker.appendChild(option);
+            if (total > 0 && x != null) ctx.fillText(fmt(total), x, top - 6);
         });
-
-        yearPicker.value = latestYear;
+        ctx.restore();
     }
+};
 
-    function setPeriodMode(mode) {
-        periodMode = mode;
-        document.getElementById('btn-month').classList.toggle('active', mode === 'month');
-        document.getElementById('btn-year').classList.toggle('active', mode === 'year');
-        document.getElementById('month-control').classList.toggle('hidden', mode !== 'month');
-        document.getElementById('year-control').classList.toggle('hidden', mode !== 'year');
-        applyPeriodFilter();
-    }
+function externalTooltip(buildHTML) {
+    return ({ chart, tooltip }) => {
+        if (!tooltip || tooltip.opacity === 0 || !tooltip.dataPoints || !tooltip.dataPoints.length) { hideTip(); return; }
+        const rect = chart.canvas.getBoundingClientRect();
+        const i = tooltip.dataPoints[0].dataIndex;
+        const step = (chart.scales.x.right - chart.scales.x.left) / Math.max(chart.data.labels.length, 1);
+        const x = rect.left + chart.scales.x.getPixelForValue(i) + step / 2 - 12;
+        const y = rect.top + (chart.chartArea.top + chart.chartArea.bottom) / 2;
+        showTip(buildHTML(i), x, y);
+    };
+}
 
-    function handlePeriodChange() {
-        applyPeriodFilter();
-    }
+function stackedOptions(months, buildTip, labelIdx) {
+    return {
+        responsive: true, maintainAspectRatio: false,
+        animation: { duration: 400, easing: 'easeOutCubic' },
+        interaction: { mode: 'index', intersect: false },
+        datasets: { bar: { borderColor: '#ffffff', borderWidth: { top: 2 }, categoryPercentage: .72, barPercentage: .9, maxBarThickness: 30 } },
+        layout: { padding: { top: 18 } },
+        plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false, external: externalTooltip(buildTip) },
+            totalLabel: { indices: labelIdx }
+        },
+        scales: {
+            x: { stacked: true, grid: { display: false }, border: { color: COLORS.axis }, ticks: { color: COLORS.ink2, maxRotation: 0, autoSkip: true, autoSkipPadding: 10, font: { size: 11 } } },
+            y: { stacked: true, beginAtZero: true, grace: '6%', grid: { color: COLORS.grid, drawTicks: false }, border: { display: false }, ticks: { color: COLORS.ink2, precision: 0, maxTicksLimit: 6, padding: 8, font: { size: 11 } } }
+        },
+        onClick: (_, els) => {
+            if (!els.length) return;
+            const key = months[els[0].index];
+            if (state.mode !== 'month') setMode('month', key); else selectPeriod(key);
+            hideTip();
+        },
+        onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; }
+    };
+}
 
-    function resetToLatestPeriod() {
-        document.getElementById('monthPicker').value = latestMonth;
-        document.getElementById('yearPicker').value = latestYear;
-        applyPeriodFilter();
-    }
+// which stack totals get a label: the selected month, otherwise the busiest month
+function labelIndices(totals) {
+    if (!totals.length) return [];
+    if (state.mode === 'month') return [totals.length - 1];
+    const max = Math.max(...totals);
+    return max > 0 ? [totals.indexOf(max)] : [];
+}
 
-    function getFilteredData() {
-        if (periodMode === 'year') {
-            const selectedYear = document.getElementById('yearPicker').value;
-            return allData.filter(row => row.yearKey === selectedYear);
-        }
+/* ---------- Breakdowns ---------- */
+function barListHTML(entries, total, field, opts = {}) {
+    if (!total) return `<div class="empty-note">ไม่มีข้อมูลในช่วงนี้</div>`;
+    const max = Math.max(...entries.map(e => e[1]), 1);
+    return entries.map(([label, count]) => {
+        const active = state.filters[field] === label;
+        const cls = opts.highlight === label ? 'hl' : label === 'ไม่ระบุ' ? 'mute' : '';
+        return `<button type="button" class="bar-row${active ? ' active' : ''}" data-field="${field}" data-value="${esc(label)}" aria-pressed="${active}">
+            <span class="bar-label">${esc(label)}</span>
+            <span class="bar-val num">${fmt(count)}<small>${pct(count, total)}%</small></span>
+            <span class="bar-track"><i class="${cls}" style="width:${count / max * 100}%"></i></span>
+        </button>`;
+    }).join('');
+}
 
-        const selectedMonth = document.getElementById('monthPicker').value;
-        return allData.filter(row => row.monthKey === selectedMonth);
-    }
+function countBy(rows, fn, order) {
+    const m = new Map();
+    rows.forEach(r => { const k = fn(r); m.set(k, (m.get(k) || 0) + 1); });
+    let e = [...m.entries()];
+    if (order) e.sort((a, b) => (order.indexOf(a[0]) + 99 * (order.indexOf(a[0]) < 0)) - (order.indexOf(b[0]) + 99 * (order.indexOf(b[0]) < 0)));
+    else e.sort((a, b) => b[1] - a[1]);
+    return e;
+}
 
-    function applyPeriodFilter() {
-        const filteredData = getFilteredData();
-        currentTablePage = 1;
-        updatePeriodLabel();
-        updateUI(filteredData);
-    }
+function renderBreakdowns(rows) {
+    const total = rows.length;
+    // rt-PA: given first, then reasons by frequency, unknown last
+    const rt = countBy(rows, r => r.rtpaCat);
+    const given = rt.filter(e => e[0] === 'ได้รับ rt-PA');
+    const rest = rt.filter(e => e[0] !== 'ได้รับ rt-PA' && e[0] !== 'ไม่ระบุ');
+    const unk = rt.filter(e => e[0] === 'ไม่ระบุ');
+    document.getElementById('rtpaList').innerHTML = barListHTML([...given, ...rest, ...unk], total, 'rtpa', { highlight: 'ได้รับ rt-PA' });
+    document.getElementById('arrivalList').innerHTML = barListHTML(countBy(rows, r => r.arrival, ['มาเอง', 'EMS', 'รับ Refer', 'อื่น ๆ', 'ไม่ระบุ']), total, 'arrival');
+    document.getElementById('shiftList').innerHTML = barListHTML(countBy(rows, r => r.shift, ['เช้า', 'บ่าย', 'ดึก', 'ไม่ระบุ']), total, 'shift');
+    renderReferBox(rows);
 
-    function updatePeriodLabel() {
-        const label = document.getElementById('periodLabel');
-        if (periodMode === 'year') {
-            const selectedYear = document.getElementById('yearPicker').value;
-            label.textContent = `ช่วงข้อมูล: ปี ${Number(selectedYear) + 543}`;
-            return;
-        }
+    // Outcome segmented bar
+    const oc = countBy(rows, r => r.outcome, ['Admit', 'Refer', 'ไม่ระบุ']);
+    const colors = { Admit: COLORS.s1, Refer: COLORS.s2 };
+    const box = document.getElementById('outcomeBox');
+    if (!total) { box.innerHTML = `<div class="empty-note">ไม่มีข้อมูลในช่วงนี้</div>`; return; }
+    box.innerHTML = `
+        <div class="stack" role="img" aria-label="${oc.map(([k, v]) => `${k} ${v} ราย`).join(', ')}">
+            ${oc.map(([k, v]) => `<div class="seg" data-field="outcome" data-value="${esc(k)}" style="flex-grow:${v};background:${colors[k] || COLORS.neutral}">${pct(v, total) >= 12 ? pct(v, total) + '%' : ''}</div>`).join('')}
+        </div>
+        <div class="stack-legend">
+            ${oc.map(([k, v]) => `<button type="button" class="${state.filters.outcome === k ? 'active' : ''}" data-field="outcome" data-value="${esc(k)}" aria-pressed="${state.filters.outcome === k}">
+                <i style="background:${colors[k] || COLORS.neutral}"></i><span class="lbl">${esc(k)}</span><span class="v num">${fmt(v)}</span><span class="p num">${pct(v, total)}%</span>
+            </button>`).join('')}
+        </div>
+        <div class="note" style="margin-top:14px"><i class="fa-solid fa-circle-info"></i><span>Fast Track: Admit ${fmt(rows.filter(r => r.type === 'ft' && r.outcome === 'Admit').length)} / Refer ${fmt(rows.filter(r => r.type === 'ft' && r.outcome === 'Refer').length)} ราย</span></div>`;
+}
 
-        const selectedMonth = document.getElementById('monthPicker').value;
-        if (!selectedMonth) {
-            label.textContent = 'ช่วงข้อมูล: -';
-            return;
-        }
+/* ---------- Monthly trend ---------- */
+function renderTrend() {
+    const months = trendMonths();
+    const idx = new Map(months.map((k, i) => [k, i]));
+    const ft = months.map(() => 0), nf = months.map(() => 0), rt = months.map(() => 0);
+    state.rows.forEach(r => {
+        if (!r.date) return;
+        const i = idx.get(monthKey(r.date));
+        if (i == null) return;
+        (r.type === 'ft' ? ft : nf)[i]++;
+        if (r.rtpaGiven) rt[i]++;
+    });
+    const totals = months.map((_, i) => ft[i] + nf[i]);
+    const selIdx = state.mode === 'month' ? months.length - 1 : -1;
+    const sub = state.mode === 'month' ? '12 เดือนล่าสุดถึงเดือนที่เลือก' : state.mode === 'all' ? 'ทุกเดือนที่มีข้อมูล' : 'รายเดือนในช่วงที่เลือก';
+    setText('trendSub', `${sub} · ชี้ที่แท่งเพื่อดูตัวเลข คลิกเพื่อเปิดเดือนนั้น`);
 
-        const [year, month] = selectedMonth.split('-').map(Number);
-        label.textContent = `ช่วงข้อมูล: ${thaiMonths[month - 1]} ${year + 543}`;
-    }
+    const alpha = (hex, i) => (selIdx >= 0 && i !== selIdx) ? hex + '99' : hex;
+    const data = {
+        labels: months.map(monthTick),
+        datasets: [
+            { type: 'line', label: 'ได้รับ rt-PA', data: rt, borderColor: COLORS.s3, backgroundColor: COLORS.s3, borderWidth: 2, pointRadius: 3, pointHoverRadius: 6, pointBorderColor: '#fff', pointBorderWidth: 2, pointHoverBorderWidth: 2, tension: .3, order: 0 },
+            { type: 'bar', label: 'Fast Track', data: ft, backgroundColor: ft.map((_, i) => alpha(COLORS.s1, i)), hoverBackgroundColor: COLORS.s1, stack: 'p', borderSkipped: false, borderRadius: 0, order: 1 },
+            { type: 'bar', label: 'Non-Fast', data: nf, backgroundColor: nf.map((_, i) => alpha(COLORS.s2, i)), hoverBackgroundColor: COLORS.s2, stack: 'p', borderSkipped: false, borderRadius: { topLeft: 4, topRight: 4 }, order: 1 }
+        ]
+    };
+    const buildTip = i => tipHTML({
+        title: monthTitle(months[i]),
+        sub: 'ผู้ป่วยสงสัย Stroke',
+        rows: [
+            { label: 'Fast Track', value: ft[i], color: COLORS.s1, pct: `${pct(ft[i], totals[i])}%` },
+            { label: 'Non-Fast', value: nf[i], color: COLORS.s2, pct: `${pct(nf[i], totals[i])}%` },
+            { label: 'รวมทั้งหมด', value: totals[i], strong: true },
+            { label: 'ได้รับ rt-PA', value: rt[i], color: COLORS.s3, line: true, pct: ft[i] ? `${pct(rt[i], ft[i])}%` : '' }
+        ],
+        foot: `% rt-PA คิดจากผู้ป่วย Fast Track · <i class="fa-solid fa-arrow-pointer"></i> คลิกเพื่อเปิดเดือนนี้`
+    });
+    const options = stackedOptions(months, buildTip, labelIndices(totals));
+    if (trendChart) { trendChart.data = data; trendChart.options = options; trendChart.update(); }
+    else trendChart = new Chart(document.getElementById('trendChart'), { data, options, plugins: [hoverBandPlugin, totalLabelPlugin] });
+}
 
-    function animateValue(id, end, duration) {
-        const obj = document.getElementById(id);
-        const start = Number(obj.textContent) || 0;
-        if (start === end) {
-            obj.textContent = end;
-            return;
-        }
+/* ---------- Refer-in by hospital ---------- */
+function hospGroup(name) { return hospColors[name] ? name : HOSP_OTHER; }
+function hospColor(name) { return hospColors[name] || COLORS.neutral; }
 
-        const range = end - start;
-        const startTime = performance.now();
+function renderReferBox(rows) {
+    const box = document.getElementById('referBox');
+    const refer = rows.filter(r => r.referFrom);
+    if (!refer.length) { box.innerHTML = `<div class="empty-note">ไม่มีผู้ป่วยรับ Refer ในช่วงนี้</div>`; return; }
+    const groups = new Map();
+    refer.forEach(r => { if (!groups.has(r.referFrom)) groups.set(r.referFrom, []); groups.get(r.referFrom).push(r); });
+    const list = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
+    box.innerHTML = `
+        <div class="hosp-total"><b class="num">${fmt(refer.length)}</b><span>ราย รับ Refer เข้า · ${pct(refer.length, rows.length)}% ของผู้ป่วยทั้งหมดในช่วงนี้</span></div>
+        <div class="stack" style="height:12px;margin:2px 0 6px" aria-hidden="true">
+            ${list.map(([name, rs]) => `<div class="seg" data-field="hospital" data-value="${esc(name)}" style="flex-grow:${rs.length};background:${hospColor(name)};padding:0"></div>`).join('')}
+        </div>
+        <div class="hosp">
+        ${list.map(([name, rs]) => {
+            const active = state.filters.hospital === name;
+            const ft = rs.filter(r => r.type === 'ft').length;
+            const rt = rs.filter(r => r.rtpaGiven).length;
+            const ad = rs.filter(r => r.outcome === 'Admit').length;
+            const rf = rs.filter(r => r.outcome === 'Refer').length;
+            return `<button type="button" class="hosp-row${active ? ' active' : ''}" data-field="hospital" data-value="${esc(name)}" aria-pressed="${active}">
+                <i style="background:${hospColor(name)}"></i>
+                <span class="hosp-name">${esc(name)}</span>
+                <span class="hosp-count num">${fmt(rs.length)}<small>${pct(rs.length, refer.length)}%</small></span>
+                <span class="hosp-meta num">
+                    <span>Fast Track <b>${fmt(ft)}</b></span>
+                    <span>ได้ rt-PA <b>${fmt(rt)}</b></span>
+                    <span>Admit <b>${fmt(ad)}</b></span>
+                    <span>Refer ต่อ <b>${fmt(rf)}</b></span>
+                </span>
+            </button>`;
+        }).join('')}
+        </div>`;
+}
 
-        function tick(now) {
-            const progress = Math.min((now - startTime) / duration, 1);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            obj.textContent = Math.round(start + range * eased);
-            if (progress < 1) requestAnimationFrame(tick);
-        }
+function renderReferTrend() {
+    const months = trendMonths();
+    const idx = new Map(months.map((k, i) => [k, i]));
+    const groups = [...Object.keys(hospColors)];
+    if (state.rows.some(r => r.referFrom && !hospColors[r.referFrom])) groups.push(HOSP_OTHER);
+    const series = Object.fromEntries(groups.map(g => [g, months.map(() => 0)]));
+    const allPatients = months.map(() => 0);
+    state.rows.forEach(r => {
+        if (!r.date) return;
+        const i = idx.get(monthKey(r.date));
+        if (i == null) return;
+        allPatients[i]++;
+        if (r.referFrom) series[hospGroup(r.referFrom)][i]++;
+    });
+    const totals = months.map((_, i) => groups.reduce((s, g) => s + series[g][i], 0));
+    const selIdx = state.mode === 'month' ? months.length - 1 : -1;
+    const alpha = (hex, i) => (selIdx >= 0 && i !== selIdx) ? hex + '99' : hex;
+    document.getElementById('referLegend').innerHTML = groups.map(g => `<span><i style="background:${hospColor(g)}"></i>${esc(g)}</span>`).join('');
+    const sub = state.mode === 'month' ? '12 เดือนล่าสุดถึงเดือนที่เลือก' : state.mode === 'all' ? 'ทุกเดือนที่มีข้อมูล' : 'รายเดือนในช่วงที่เลือก';
+    setText('referTrendSub', `${sub} · ชี้ที่แท่งเพื่อดูตัวเลขแยกโรงพยาบาล`);
 
-        requestAnimationFrame(tick);
-    }
+    const data = {
+        labels: months.map(monthTick),
+        datasets: groups.map((g, gi) => ({
+            label: g, data: series[g],
+            backgroundColor: series[g].map((_, i) => alpha(hospColor(g), i)), hoverBackgroundColor: hospColor(g),
+            stack: 'r', borderSkipped: false,
+            borderRadius: gi === groups.length - 1 ? { topLeft: 4, topRight: 4 } : 0
+        }))
+    };
+    const buildTip = i => tipHTML({
+        title: monthTitle(months[i]),
+        sub: 'รับ Refer จากโรงพยาบาลต้นทาง',
+        rows: [
+            ...groups.slice().reverse().map(g => ({ label: g, value: series[g][i], color: hospColor(g), pct: totals[i] ? `${pct(series[g][i], totals[i])}%` : '' })),
+            { label: 'รวมรับ Refer', value: totals[i], strong: true, pct: allPatients[i] ? `${pct(totals[i], allPatients[i])}%` : '' }
+        ],
+        foot: `% รวม = สัดส่วนจากผู้ป่วยทั้งเดือน (${fmt(allPatients[i])} ราย)`
+    });
+    const options = stackedOptions(months, buildTip, labelIndices(totals));
+    if (referChart) { referChart.data = data; referChart.options = options; referChart.update(); }
+    else referChart = new Chart(document.getElementById('referChart'), { type: 'bar', data, options, plugins: [hoverBandPlugin, totalLabelPlugin] });
+}
 
-    function updateUI(data) {
-        const total = data.length;
-        const totalAdmit = data.filter(d => d.outcome.toLowerCase().includes('admit')).length;
-        const totalRefer = data.filter(d => d.outcome.toLowerCase().includes('refer')).length;
-        const totalRtpa = data.filter(isRtpaGiven).length;
+/* ---------- Table ---------- */
+const FILTER_NAMES = { rtpa: 'rt-PA', arrival: 'มาโดย', shift: 'เวร', outcome: 'Outcome', hospital: 'รพ.ต้นทาง' };
 
-        animateValue('stat-total', total, 650);
-        animateValue('stat-admit', totalAdmit, 650);
-        animateValue('stat-refer', totalRefer, 650);
-        animateValue('stat-rtpa', totalRtpa, 650);
+function tableRows(periodRows) {
+    const q = state.search.toLowerCase();
+    let rows = periodRows.filter(r => {
+        if (state.tableType === 'ft' && r.type !== 'ft') return false;
+        if (state.tableType === 'nf' && r.type !== 'nf') return false;
+        if (state.tableType === 'rtpa' && !r.rtpaGiven) return false;
+        if (state.filters.rtpa && r.rtpaCat !== state.filters.rtpa) return false;
+        if (state.filters.arrival && r.arrival !== state.filters.arrival) return false;
+        if (state.filters.shift && r.shift !== state.filters.shift) return false;
+        if (state.filters.outcome && r.outcome !== state.filters.outcome) return false;
+        if (state.filters.hospital && r.referFrom !== state.filters.hospital) return false;
+        if (q && ![r.hn, r.incharge, r.oxygen, r.arrivalRaw, r.rtpaRaw].join(' ').toLowerCase().includes(q)) return false;
+        return true;
+    });
+    const dir = state.sortDir === 'desc' ? -1 : 1;
+    return rows.sort((a, b) => ((a.date ? a.date.getTime() : 0) - (b.date ? b.date.getTime() : 0)) * dir);
+}
 
-        populateTable(data);
-        updateCharts(data, totalAdmit, totalRefer, totalRtpa, total - totalRtpa);
-    }
+function rtpaBadge(r) {
+    if (r.rtpaGiven) return `<span class="badge b-good"><i class="fa-solid fa-check"></i>ได้รับ rt-PA</span>`;
+    if (r.rtpaCat === 'ไม่ระบุ') return `<span class="badge b-mute">ไม่ระบุ</span>`;
+    if (r.rtpaCat.startsWith('ไม่ใช่')) return `<span class="badge b-mute">${esc(r.rtpaCat)}</span>`;
+    return `<span class="badge b-crit" title="${esc(r.rtpaRaw)}"><i class="fa-solid fa-xmark"></i>ไม่ให้ · ${esc(r.rtpaCat)}</span>`;
+}
 
-    function populateTable(data) {
-        currentTableData = data;
-        renderTablePage();
-    }
+function renderTable(periodRows) {
+    const rows = tableRows(periodRows);
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    state.page = Math.min(Math.max(1, state.page), pages);
+    const start = (state.page - 1) * PAGE_SIZE;
+    const view = rows.slice(start, start + PAGE_SIZE);
+    const tbody = document.getElementById('tableBody');
 
-    function renderTablePage() {
-        const tbody = document.getElementById('dataTableBody');
-        const tableSummary = document.getElementById('tableSummary');
-        const totalItems = currentTableData.length;
-        const totalPages = Math.max(Math.ceil(totalItems / TABLE_PAGE_SIZE), 1);
-        currentTablePage = Math.min(Math.max(currentTablePage, 1), totalPages);
+    const filtered = rows.length !== periodRows.length;
+    setText('tableSummary', filtered ? `พบ ${fmt(rows.length)} จาก ${fmt(periodRows.length)} รายการในช่วงที่เลือก` : `${fmt(periodRows.length)} รายการในช่วงที่เลือก`);
 
-        tbody.innerHTML = '';
-
-        if (totalItems === 0) {
-            tableSummary.textContent = 'แสดง 0 รายการ';
-            tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-500">ไม่พบข้อมูลในช่วงเวลาที่เลือก</td></tr>`;
-            renderPaginationControls(totalItems, totalPages);
-            return;
-        }
-
-        const startIndex = (currentTablePage - 1) * TABLE_PAGE_SIZE;
-        const endIndex = Math.min(startIndex + TABLE_PAGE_SIZE, totalItems);
-        const pageData = currentTableData.slice(startIndex, endIndex);
-        tableSummary.textContent = `แสดง ${startIndex + 1}-${endIndex} จาก ${totalItems} รายการ`;
-
-        pageData.forEach(row => {
-            const rtpaGiven = isRtpaGiven(row);
-            const rtpaBadgeClass = rtpaGiven
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-rose-200 bg-rose-50 text-rose-700';
-            const outcomeBadgeClass = row.outcome.toLowerCase().includes('admit')
-                ? 'border-sky-200 bg-sky-50 text-sky-700'
-                : row.outcome.toLowerCase().includes('refer')
-                    ? 'border-amber-200 bg-amber-50 text-amber-700'
-                    : 'border-slate-200 bg-slate-50 text-slate-600';
-
-            const tr = document.createElement('tr');
-            tr.className = 'transition hover:bg-cyan-50/45';
-            tr.innerHTML = `
-                <td class="p-4 whitespace-nowrap font-medium text-slate-800">${escapeHtml(row.date)}</td>
-                <td class="p-4 font-bold text-slate-950">${escapeHtml(row.hn || '-')}</td>
-                <td class="p-4">
-                    <span class="inline-flex max-w-xs items-center rounded-full border px-3 py-1 text-xs font-semibold ${rtpaBadgeClass}">
-                        ${escapeHtml(row.rtpa || '-')}
-                    </span>
-                </td>
-                <td class="p-4">
-                    <span class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${outcomeBadgeClass}">
-                        ${escapeHtml(row.outcome || '-')}
-                    </span>
-                </td>
-                <td class="p-4 text-slate-600">${escapeHtml(row.shift_transport || '-')}</td>
-                <td class="p-4 text-slate-600">${escapeHtml(row.incharge || '-')}</td>
-                <td class="p-4 text-slate-600">${escapeHtml(row.oxygen || '-')}</td>
-            `;
-            tbody.appendChild(tr);
-        });
-
-        renderPaginationControls(totalItems, totalPages);
-    }
-
-    function gotoTablePage(page) {
-        currentTablePage = page;
-        renderTablePage();
-    }
-
-    function getVisiblePageNumbers(currentPage, totalPages) {
-        if (totalPages <= 7) {
-            return Array.from({ length: totalPages }, (_, index) => index + 1);
-        }
-
-        const pages = new Set([1, totalPages, currentPage, currentPage - 1, currentPage + 1]);
-        return [...pages]
-            .filter(page => page >= 1 && page <= totalPages)
-            .sort((a, b) => a - b);
-    }
-
-    function renderPaginationControls(totalItems, totalPages) {
-        const controls = document.getElementById('paginationControls');
-        if (!controls) return;
-
-        if (totalItems <= TABLE_PAGE_SIZE) {
-            controls.classList.add('hidden');
-            controls.innerHTML = '';
-            return;
-        }
-
-        controls.classList.remove('hidden');
-        const visiblePages = getVisiblePageNumbers(currentTablePage, totalPages);
-        let lastPage = 0;
-        const pageButtons = visiblePages.map(page => {
-            const gap = page - lastPage > 1
-                ? `<span class="flex h-10 min-w-10 items-center justify-center px-2 text-sm font-semibold text-slate-400">...</span>`
-                : '';
-            lastPage = page;
-            const activeClass = page === currentTablePage
-                ? 'bg-cyan-600 text-white shadow-lg shadow-cyan-600/20'
-                : 'border border-slate-200 bg-white text-slate-600 hover:border-cyan-300 hover:text-cyan-700';
-
-            return `${gap}<button type="button" onclick="gotoTablePage(${page})" class="h-10 min-w-10 rounded-xl px-3 text-sm font-bold transition ${activeClass}">${page}</button>`;
+    if (!view.length) {
+        tbody.innerHTML = `<tr><td colspan="9"><div class="empty-note"><i class="fa-regular fa-folder-open" style="font-size:20px;display:block;margin-bottom:6px"></i>ไม่พบรายการที่ตรงกับเงื่อนไข${filtered ? ' — <a href="#" onclick="clearAllFilters();return false">ล้างตัวกรอง</a>' : ''}</div></td></tr>`;
+    } else {
+        tbody.innerHTML = view.map(r => {
+            const d = r.date;
+            const dateTxt = d ? `${d.getDate()} ${TH_MONTHS_SHORT[d.getMonth()]} ${be(d.getFullYear())}` : '-';
+            const flag = r.fallbackDate ? `<small title="วันที่มาบันทึกไม่ถูกต้อง ใช้วันที่ประทับเวลาแทน"><i class="fa-solid fa-triangle-exclamation"></i> ใช้วันที่บันทึก</small>` : '';
+            const outcomeCls = r.outcome === 'Admit' ? 'b-ft' : r.outcome === 'Refer' ? 'b-nf' : 'b-mute';
+            return `<tr>
+                <td class="date num">${dateTxt}${flag}</td>
+                <td class="hn num" data-label="HN"><span class="m-only">HN </span>${esc(r.hn || '-')}</td>
+                <td data-label="เวร">${esc(r.shift)}</td>
+                <td data-label="ประเภท">${r.type === 'ft' ? '<span class="badge b-ft"><i class="fa-solid fa-bolt"></i>Fast Track</span>' : '<span class="badge b-mute">Non-Fast</span>'}</td>
+                <td class="wide" data-label="rt-PA">${rtpaBadge(r)}</td>
+                <td data-label="Outcome"><span class="badge ${outcomeCls}">${esc(r.outcome)}</span></td>
+                <td data-label="มาโรงพยาบาลโดย">${esc(r.arrivalRaw)}</td>
+                <td data-label="Oxygen">${esc(r.oxygen)}</td>
+                <td data-label="Incharge">${esc(r.incharge)}</td>
+            </tr>`;
         }).join('');
-
-        controls.innerHTML = `
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p class="text-xs font-semibold text-slate-500">หน้าละ ${TABLE_PAGE_SIZE} รายการ · หน้า ${currentTablePage} จาก ${totalPages}</p>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="gotoTablePage(${currentTablePage - 1})" ${currentTablePage === 1 ? 'disabled' : ''} class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700 disabled:cursor-not-allowed disabled:opacity-40">
-                        <i class="fa-solid fa-chevron-left mr-1"></i>ก่อนหน้า
-                    </button>
-                    ${pageButtons}
-                    <button type="button" onclick="gotoTablePage(${currentTablePage + 1})" ${currentTablePage === totalPages ? 'disabled' : ''} class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700 disabled:cursor-not-allowed disabled:opacity-40">
-                        ถัดไป<i class="fa-solid fa-chevron-right ml-1"></i>
-                    </button>
-                </div>
-            </div>
-        `;
     }
 
-    function updateCharts(data, admit, refer, rtpaGiven, rtpaNotGiven) {
-        if (charts.outcome) charts.outcome.destroy();
-        if (charts.rtpa) charts.rtpa.destroy();
+    setText('pageInfo', rows.length ? `แสดง ${fmt(start + 1)}–${fmt(start + view.length)} จาก ${fmt(rows.length)} รายการ` : '');
+    renderPager(pages);
+    renderChips();
+}
 
-        const other = Math.max(data.length - (admit + refer), 0);
-        const outcomeCtx = document.getElementById('outcomeChart').getContext('2d');
-        charts.outcome = new Chart(outcomeCtx, {
-            type: 'doughnut',
-            data: {
-                labels: ['Admit', 'Refer', 'อื่น ๆ'],
-                datasets: [{
-                    data: [admit, refer, other],
-                    backgroundColor: ['#10b981', '#f59e0b', '#94a3b8'],
-                    borderColor: '#ffffff',
-                    borderWidth: 4,
-                    hoverOffset: 8
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            usePointStyle: true,
-                            pointStyle: 'circle',
-                            padding: 18,
-                            font: { size: 12, weight: '600' }
-                        }
-                    },
-                    tooltip: {
-                        backgroundColor: '#0f172a',
-                        padding: 12,
-                        cornerRadius: 10
-                    }
-                },
-                cutout: '68%'
-            }
-        });
+function renderPager(pages) {
+    const el = document.getElementById('pager');
+    if (pages <= 1) { el.innerHTML = ''; return; }
+    const cur = state.page;
+    const set = new Set([1, pages, cur - 1, cur, cur + 1].filter(p => p >= 1 && p <= pages));
+    const list = [...set].sort((a, b) => a - b);
+    let html = `<button type="button" data-page="${cur - 1}" ${cur === 1 ? 'disabled' : ''} aria-label="หน้าก่อนหน้า"><i class="fa-solid fa-chevron-left"></i></button>`;
+    let last = 0;
+    list.forEach(p => {
+        if (p - last > 1) html += `<span class="gap">…</span>`;
+        html += `<button type="button" data-page="${p}" ${p === cur ? 'aria-current="page"' : ''}>${p}</button>`;
+        last = p;
+    });
+    html += `<button type="button" data-page="${cur + 1}" ${cur === pages ? 'disabled' : ''} aria-label="หน้าถัดไป"><i class="fa-solid fa-chevron-right"></i></button>`;
+    el.innerHTML = html;
+}
 
-        const rtpaCtx = document.getElementById('rtpaChart').getContext('2d');
-        const gradientGiven = rtpaCtx.createLinearGradient(0, 0, 0, 260);
-        gradientGiven.addColorStop(0, '#ef4444');
-        gradientGiven.addColorStop(1, '#fb7185');
-        const gradientNotGiven = rtpaCtx.createLinearGradient(0, 0, 0, 260);
-        gradientNotGiven.addColorStop(0, '#0ea5e9');
-        gradientNotGiven.addColorStop(1, '#67e8f9');
+function renderChips() {
+    const chips = Object.entries(state.filters).filter(([, v]) => v);
+    document.getElementById('chips').innerHTML = chips.map(([k, v]) =>
+        `<span class="chip">${FILTER_NAMES[k]}: ${esc(v)}<button type="button" data-clear="${k}" aria-label="ลบตัวกรอง ${FILTER_NAMES[k]}"><i class="fa-solid fa-xmark"></i></button></span>`
+    ).join('') + (chips.length > 1 ? `<button class="btn" style="height:28px;font-size:12px" type="button" onclick="clearAllFilters()">ล้างทั้งหมด</button>` : '');
+}
 
-        charts.rtpa = new Chart(rtpaCtx, {
-            type: 'bar',
-            data: {
-                labels: ['ได้รับ rt-PA', 'ไม่ได้รับ rt-PA'],
-                datasets: [{
-                    label: 'จำนวนผู้ป่วย',
-                    data: [rtpaGiven, rtpaNotGiven],
-                    backgroundColor: [gradientGiven, gradientNotGiven],
-                    borderRadius: 14,
-                    borderSkipped: false,
-                    maxBarThickness: 90
-                }]
-            },
-            plugins: [barValueLabelsPlugin],
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                layout: {
-                    padding: { top: 22 }
-                },
-                plugins: {
-                    legend: { display: false },
-                    barValueLabels: {
-                        color: '#0f172a',
-                        fontSize: 13,
-                        showZero: true
-                    },
-                    tooltip: {
-                        backgroundColor: '#0f172a',
-                        padding: 12,
-                        cornerRadius: 10
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: { precision: 0 },
-                        grid: { color: '#e2e8f0', drawBorder: false }
-                    },
-                    x: {
-                        grid: { display: false },
-                        ticks: { font: { weight: '600' } }
-                    }
-                }
-            }
-        });
+/* ---------- Main render ---------- */
+function render() {
+    const rows = rowsInPeriod(state.periodKey, state.mode);
+    setText('periodLabel', state.periodKey ? periodLabel(state.periodKey, state.mode) : '–');
+    renderPeriodNav();
+    renderKPIs(rows);
+    renderTrend();
+    renderBreakdowns(rows);
+    renderReferTrend();
+    renderTable(rows);
+}
 
-        updateNetworkReferralCharts();
+function renderPeriodNav() {
+    document.querySelectorAll('.filterbar .segmented button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
+    const nav = document.getElementById('periodNav');
+    nav.style.display = state.mode === 'all' ? 'none' : '';
+    if (state.mode === 'all') return;
+    const keys = availableKeys(state.mode);
+    const sel = document.getElementById('periodSelect');
+    sel.innerHTML = keys.map(k => {
+        const n = rowsInPeriod(k, state.mode).length;
+        const label = state.mode === 'fiscal' ? `ปีงบประมาณ ${be(+k)}` : periodLabel(k, state.mode);
+        return `<option value="${k}">${label} · ${n} ราย</option>`;
+    }).join('');
+    sel.value = state.periodKey;
+    const i = keys.indexOf(state.periodKey);
+    document.getElementById('prevPeriod').disabled = i < 0 || i >= keys.length - 1;
+    document.getElementById('nextPeriod').disabled = i <= 0;
+    document.getElementById('latestPeriod').disabled = i === 0;
+}
+
+function latestKey(mode) { return availableKeys(mode)[0] || periodKeyOf(new Date(), mode); }
+
+function setMode(mode, monthKeyHint) {
+    const ref = (state.mode === 'month' && state.periodKey) ? (() => { const [y, m] = state.periodKey.split('-').map(Number); return new Date(y, m - 1, 1); })() : null;
+    state.mode = mode;
+    if (mode === 'month' && monthKeyHint) state.periodKey = monthKeyHint;
+    else if (mode === 'all') state.periodKey = 'all';
+    else if (ref && mode !== 'month') state.periodKey = periodKeyOf(ref, mode);
+    else state.periodKey = latestKey(mode);
+    if (mode !== 'all' && !availableKeys(mode).includes(state.periodKey)) state.periodKey = latestKey(mode);
+    state.page = 1;
+    render();
+}
+
+function selectPeriod(key) { state.periodKey = key; state.page = 1; render(); }
+
+function stepPeriod(dir) {
+    const keys = availableKeys(state.mode);
+    const i = keys.indexOf(state.periodKey);
+    const next = keys[i - dir]; // keys are newest-first
+    if (next) selectPeriod(next);
+}
+
+function clearAllFilters() { state.filters = {}; state.search = ''; state.tableType = ''; document.getElementById('searchInput').value = ''; syncTypeButtons(); state.page = 1; render(); }
+function syncTypeButtons() { document.querySelectorAll('.table-tools .segmented button').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === state.tableType)); }
+
+/* ---------- Export ---------- */
+function exportCSV() {
+    const rows = tableRows(rowsInPeriod(state.periodKey, state.mode));
+    const head = ['วันที่มา', 'เวร', 'HN', 'ประเภท', 'rt-PA', 'เหตุผล/หมวด rt-PA', 'Outcome', 'มาโรงพยาบาลโดย', 'รพ.ต้นทาง (Refer)', 'Oxygen', 'Incharge'];
+    const lines = rows.map(r => [
+        r.date ? `${r.date.getDate()}/${r.date.getMonth() + 1}/${be(r.date.getFullYear())}` : '',
+        r.shift, r.hn, r.type === 'ft' ? 'Fast Track' : 'Non-Fast', r.rtpaGiven ? 'ให้' : 'ไม่ให้', r.rtpaCat, r.outcome, r.arrivalRaw, r.referFrom, r.oxygen, r.incharge
+    ]);
+    const csv = [head, ...lines].map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `stroke_fast_track_${state.periodKey || 'all'}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- Data loading ---------- */
+function setStatus(kind, text) {
+    const el = document.getElementById('dataStatus');
+    el.className = `status-pill ${kind}`;
+    setText('dataStatusText', text);
+}
+
+function showBanner(html) { document.getElementById('banner').innerHTML = html; }
+
+function loadRows(items, source) {
+    state.rows = items.map(parseRow).filter(r => r.hn || r.date || r.rtpaRaw);
+    state.source = source;
+    state.loadedAt = new Date();
+    hospColors = {};
+    countBy(state.rows.filter(r => r.referFrom), r => r.referFrom)
+        .filter(([name]) => name !== 'ไม่ระบุ รพ.')
+        .slice(0, HOSP_SLOTS.length)
+        .forEach(([name], i) => { hospColors[name] = HOSP_SLOTS[i]; });
+    state.issues = {
+        fixedYear: state.rows.filter(r => r.fixedYear).length,
+        fallbackDate: state.rows.filter(r => r.fallbackDate).length,
+        noDate: state.rows.filter(r => !r.date).length
+    };
+    const keys = availableKeys(state.mode);
+    if (state.mode !== 'all' && !keys.includes(state.periodKey)) state.periodKey = keys[0] || periodKeyOf(new Date(), state.mode);
+    const t = state.loadedAt.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    if (source === 'live') setStatus('live', `ข้อมูลจริง · ${fmt(state.rows.length)} รายการ · อัปเดต ${t} น.`);
+    else setStatus('sample', 'ข้อมูลตัวอย่าง');
+    const iss = state.issues;
+    const parts = [];
+    if (iss.fixedYear) parts.push(`แก้ปีที่บันทึกเป็น พ.ศ./2 หลัก อัตโนมัติ ${fmt(iss.fixedYear)} รายการ`);
+    if (iss.fallbackDate) parts.push(`ใช้วันที่ประทับเวลาแทนวันที่มา ${fmt(iss.fallbackDate)} รายการ (วันที่มาบันทึกไม่สมเหตุสมผล)`);
+    if (iss.noDate) parts.push(`ไม่มีวันที่ ${fmt(iss.noDate)} รายการ (แสดงเฉพาะในโหมด “ทั้งหมด”)`);
+    document.getElementById('qualityNote').innerHTML = parts.length ? `<i class="fa-solid fa-circle-info" style="margin-top:3px"></i><span>คุณภาพข้อมูล: ${parts.join(' · ')}</span>` : '';
+    render();
+}
+
+const addQueryParam = (url, k, v) => `${url}${url.includes('?') ? '&' : '?'}${encodeURIComponent(k)}=${encodeURIComponent(v)}`;
+
+// Apps Script บางครั้งตอบช้า (cold start) หรือติด CORS: ลอง fetch ก่อน ถ้าไม่ได้ใช้ JSONP
+function fetchJsonp(url) {
+    return new Promise((resolve, reject) => {
+        const cb = `strokeFastCb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        const s = document.createElement('script');
+        const timer = setTimeout(() => { cleanup(); reject(new Error('หมดเวลาการเชื่อมต่อ (JSONP)')); }, GAS_FETCH_TIMEOUT_MS);
+        function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
+        window[cb] = payload => { cleanup(); resolve(payload); };
+        s.onerror = () => { cleanup(); reject(new Error('โหลดสคริปต์ JSONP จาก Apps Script ไม่ได้')); };
+        s.src = addQueryParam(addQueryParam(url, 'callback', cb), '_', Date.now());
+        document.head.appendChild(s);
+    });
+}
+
+async function fetchGasPayload(url) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), GAS_FETCH_TIMEOUT_MS);
+    try {
+        const res = await fetch(addQueryParam(url, '_', Date.now()), { cache: 'no-store', signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = (await res.text()).trim().replace(/^﻿/, '');
+        if (!text) throw new Error('API ส่งข้อมูลว่างกลับมา');
+        return JSON.parse(text);
+    } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        console.warn('Fetch ตรงไม่สำเร็จ กำลังลอง JSONP:', err.message);
+        return fetchJsonp(url);
+    } finally {
+        clearTimeout(timer);
     }
+}
 
-    function updateNetworkReferralCharts() {
-        if (charts.networkMonthly) charts.networkMonthly.destroy();
-        if (charts.networkYearly) charts.networkYearly.destroy();
+function tableValuesToObjects(values) {
+    if (!Array.isArray(values) || values.length < 2) return [];
+    const headers = values[0].map(h => clean(h));
+    return values.slice(1).map(row => {
+        const o = {};
+        headers.forEach((h, i) => { if (h) o[h] = Array.isArray(row) ? row[i] : ''; });
+        return o;
+    });
+}
 
-        const selectedYear = getSelectedChartYear();
-        const monthlyLabel = document.getElementById('networkMonthlyLabel');
-        if (monthlyLabel) {
-            monthlyLabel.textContent = `ทุ่งเขาหลวง / อาจสามารถ / ธวัชบุรี | ปี ${Number(selectedYear) + 543}`;
+function extractRows(payload) {
+    if (Array.isArray(payload)) return Array.isArray(payload[0]) ? tableValuesToObjects(payload) : payload;
+    if (!payload || typeof payload !== 'object') return [];
+    if (payload.ok === false) throw new Error(payload.error || 'Apps Script ส่งสถานะไม่สำเร็จกลับมา');
+    for (const c of [payload.rows, payload.records, payload.data, payload.items, payload.values]) {
+        if (Array.isArray(c)) return Array.isArray(c[0]) ? tableValuesToObjects(c) : c;
+    }
+    return [];
+}
+
+async function refreshData() {
+    const btn = document.getElementById('refreshBtn');
+    btn.disabled = true;
+    setStatus('loading', 'กำลังโหลดข้อมูล…');
+    try {
+        const items = extractRows(await fetchGasPayload(GAS_API_URL));
+        if (!items.length) throw new Error('ไม่มีข้อมูลใน Sheet');
+        showBanner('');
+        loadRows(items, 'live');
+    } catch (err) {
+        const reason = err.name === 'AbortError' ? `หมดเวลาการเชื่อมต่อ (${GAS_FETCH_TIMEOUT_MS / 1000} วินาที)` : err.message || 'เชื่อมต่อไม่ได้';
+        showBanner(`<div class="banner" role="alert"><i class="fa-solid fa-triangle-exclamation"></i><div><b>ดึงข้อมูลจาก Google Sheet ไม่สำเร็จ — กำลังแสดงข้อมูลตัวอย่าง</b>สาเหตุ: ${esc(reason)} · ตัวเลขบนหน้านี้ยังไม่ใช่ข้อมูลจริง</div><button class="btn" type="button" onclick="refreshData()"><i class="fa-solid fa-rotate"></i>ลองอีกครั้ง</button></div>`);
+        if (state.source !== 'live') loadRows(SAMPLE_ROWS, 'sample');
+        else setStatus('sample', 'ใช้ข้อมูลรอบก่อน');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+/* ---------- Modal ---------- */
+function openModal() { document.getElementById('modal').classList.add('open'); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+/* ---------- Events ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+    Chart.defaults.font.family = "'Noto Sans Thai', 'Segoe UI', sans-serif";
+    Chart.defaults.color = COLORS.ink2;
+
+    document.querySelectorAll('.filterbar .segmented button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    document.getElementById('periodSelect').addEventListener('change', e => selectPeriod(e.target.value));
+    document.getElementById('prevPeriod').addEventListener('click', () => stepPeriod(-1));
+    document.getElementById('nextPeriod').addEventListener('click', () => stepPeriod(1));
+    document.getElementById('latestPeriod').addEventListener('click', () => selectPeriod(latestKey(state.mode)));
+
+    document.querySelectorAll('.table-tools .segmented button').forEach(b => b.addEventListener('click', () => {
+        state.tableType = b.dataset.type; state.page = 1; syncTypeButtons(); renderTable(rowsInPeriod(state.periodKey, state.mode));
+    }));
+    let timer;
+    document.getElementById('searchInput').addEventListener('input', e => {
+        clearTimeout(timer);
+        timer = setTimeout(() => { state.search = e.target.value.trim(); state.page = 1; renderTable(rowsInPeriod(state.periodKey, state.mode)); }, 150);
+    });
+    document.querySelector('th[data-sort="date"]').addEventListener('click', () => {
+        state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+        document.getElementById('sortIcon').className = `fa-solid fa-arrow-${state.sortDir === 'desc' ? 'down' : 'up'}-long`;
+        renderTable(rowsInPeriod(state.periodKey, state.mode));
+    });
+
+    // drill-down filters (bar lists + outcome legend), chips, pager
+    document.body.addEventListener('click', e => {
+        const f = e.target.closest('[data-field]');
+        if (f) {
+            const { field, value } = f.dataset;
+            state.filters[field] = state.filters[field] === value ? '' : value;
+            state.page = 1;
+            renderBreakdowns(rowsInPeriod(state.periodKey, state.mode));
+            renderTable(rowsInPeriod(state.periodKey, state.mode));
+            if (state.filters[field]) document.querySelector('.table-tools').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            return;
         }
+        const c = e.target.closest('[data-clear]');
+        if (c) { state.filters[c.dataset.clear] = ''; state.page = 1; renderBreakdowns(rowsInPeriod(state.periodKey, state.mode)); renderTable(rowsInPeriod(state.periodKey, state.mode)); return; }
+        const p = e.target.closest('[data-page]');
+        if (p && !p.disabled) { state.page = +p.dataset.page; renderTable(rowsInPeriod(state.periodKey, state.mode)); }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); hideTip(); } });
 
-        const sharedOptions = {
-            responsive: true,
-            maintainAspectRatio: false,
-            layout: {
-                padding: { top: 22 }
-            },
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        usePointStyle: true,
-                        pointStyle: 'rectRounded',
-                        padding: 16,
-                        font: { size: 12, weight: '600' }
-                    }
-                },
-                barValueLabels: {
-                    color: '#0f172a',
-                    fontSize: 11,
-                    showZero: false
-                },
-                tooltip: {
-                    backgroundColor: '#0f172a',
-                    padding: 12,
-                    cornerRadius: 10
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: { precision: 0 },
-                    grid: { color: '#e2e8f0', drawBorder: false }
-                },
-                x: {
-                    grid: { display: false },
-                    ticks: {
-                        maxRotation: 0,
-                        autoSkip: false,
-                        font: { weight: '600' }
-                    }
-                }
-            }
-        };
+    // hover / focus tooltips for every breakdown item
+    const tipTarget = e => e.target.closest && e.target.closest('[data-field][data-value]');
+    document.body.addEventListener('mousemove', e => {
+        const t = tipTarget(e);
+        if (!t) { if (!e.target.closest('canvas')) hideTip(); return; }
+        showTip(fieldTipHTML(t.dataset.field, t.dataset.value), e.clientX, e.clientY);
+    });
+    document.body.addEventListener('mouseleave', hideTip);
+    document.body.addEventListener('focusin', e => {
+        const t = tipTarget(e);
+        if (!t) return;
+        const r = t.getBoundingClientRect();
+        showTip(fieldTipHTML(t.dataset.field, t.dataset.value), r.right - 40, r.top + r.height / 2);
+    });
+    document.body.addEventListener('focusout', hideTip);
+    window.addEventListener('scroll', hideTip, { passive: true });
 
-        const monthlyCtx = document.getElementById('networkMonthlyChart').getContext('2d');
-        charts.networkMonthly = new Chart(monthlyCtx, {
-            type: 'bar',
-            data: buildMonthlyNetworkReferralData(selectedYear),
-            plugins: [barValueLabelsPlugin],
-            options: sharedOptions
-        });
-
-        const yearlyCtx = document.getElementById('networkYearlyChart').getContext('2d');
-        charts.networkYearly = new Chart(yearlyCtx, {
-            type: 'bar',
-            data: buildYearlyNetworkReferralData(),
-            plugins: [barValueLabelsPlugin],
-            options: sharedOptions
-        });
-    }
-
-    function addQueryParam(url, key, value) {
-        const separator = url.includes('?') ? '&' : '?';
-        return `${url}${separator}${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
-    }
-
-    function parseJsonMaybe(text) {
-        const cleanText = String(text || '').trim();
-        if (!cleanText) {
-            throw new Error('API ส่งข้อมูลว่างกลับมา');
-        }
-
-        return JSON.parse(cleanText.replace(/^\uFEFF/, ''));
-    }
-
-    function fetchJsonp(url) {
-        return new Promise((resolve, reject) => {
-            const callbackName = `strokeFastCallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-            const script = document.createElement('script');
-            const timeoutId = setTimeout(() => {
-                cleanup();
-                reject(new Error('โหลดข้อมูลแบบ JSONP ไม่สำเร็จ'));
-            }, GAS_FETCH_TIMEOUT_MS);
-
-            function cleanup() {
-                clearTimeout(timeoutId);
-                delete window[callbackName];
-                if (script.parentNode) script.parentNode.removeChild(script);
-            }
-
-            window[callbackName] = payload => {
-                cleanup();
-                resolve(payload);
-            };
-
-            script.onerror = () => {
-                cleanup();
-                reject(new Error('ไม่สามารถโหลดสคริปต์ JSONP จาก Apps Script ได้'));
-            };
-            script.src = addQueryParam(addQueryParam(url, 'callback', callbackName), '_', Date.now());
-            document.head.appendChild(script);
-        });
-    }
-
-    async function fetchGasPayload(url) {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), GAS_FETCH_TIMEOUT_MS);
-
-        try {
-            const response = await fetch(addQueryParam(url, '_', Date.now()), {
-                method: 'GET',
-                cache: 'no-store',
-                signal: controller.signal
-            });
-
-            clearTimeout(timeoutId);
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            return parseJsonMaybe(await response.text());
-        } catch (error) {
-            clearTimeout(timeoutId);
-            console.warn('Fetch ตรงไม่สำเร็จ กำลังลอง JSONP:', error.message);
-            return fetchJsonp(url);
-        }
-    }
-
-    function tableValuesToObjects(values) {
-        if (!Array.isArray(values) || values.length < 2) return [];
-
-        const headers = values[0].map(header => normalizeText(header));
-        return values.slice(1).map(row => {
-            const item = {};
-            headers.forEach((header, index) => {
-                if (header) item[header] = Array.isArray(row) ? row[index] : '';
-            });
-            return item;
-        });
-    }
-
-    function extractRowsFromGasPayload(payload) {
-        if (Array.isArray(payload)) {
-            return Array.isArray(payload[0]) ? tableValuesToObjects(payload) : payload;
-        }
-
-        if (!payload || typeof payload !== 'object') return [];
-
-        if (payload.ok === false) {
-            throw new Error(payload.error || 'Apps Script ส่งสถานะไม่สำเร็จกลับมา');
-        }
-
-        const candidates = [payload.rows, payload.records, payload.data, payload.items, payload.values];
-        for (const candidate of candidates) {
-            if (!Array.isArray(candidate)) continue;
-            return Array.isArray(candidate[0]) ? tableValuesToObjects(candidate) : candidate;
-        }
-
-        return [];
-    }
-
-    function mapStrokeApiRow(item) {
-        const rawDate = getFirstFilledValue(item, [
-            'วัน/เดือน/ปี ที่มา รพ',
-            'วันที่มา รพ',
-            'วันที่มาโรงพยาบาล',
-            'วันที่',
-            'วันเดือนปี',
-            'Date',
-            'date',
-            'ประทับเวลา',
-            'Timestamp',
-            'timestamp'
-        ]);
-        const hn = getFirstFilledValue(item, ['HN', 'hn', 'เลข HN', 'เลขที่ HN', 'Hospital Number']);
-        const rtpa = getFirstFilledValue(item, ['rt-PA(ยา)', 'rt-PA', 'rtpa', 'rt_pa', 'ได้รับ rt-PA', 'ยา rt-PA']);
-        const outcome = getFirstFilledValue(item, ['Outcome', 'outcome', 'ผลลัพธ์', 'จำหน่าย', 'Fast track', 'Non Fast']);
-        const shiftTransport = [
-            getFirstFilledValue(item, ['เวร', 'Shift', 'shift']),
-            getFirstFilledValue(item, ['มาโรงพยาบาลโดย', 'เวรมาโรงพยาบาลโดย', 'Transport', 'transport', 'การมาโรงพยาบาล']),
-            getFirstFilledValue(item, ['รับรีเฟอลูกข่าย', 'รับ refer ลูกข่าย', 'ลูกข่าย', 'รพ.ลูกข่าย']),
-            getFirstFilledValue(item, ['Refer จาก', 'refer_from', 'Refer from']),
-            getFirstFilledValue(item, ['โรงพยาบาลต้นทาง', 'หน่วยส่งต่อ', 'สถานพยาบาลต้นทาง'])
-        ].filter(Boolean).join(' ');
-        const incharge = getFirstFilledValue(item, ['ชื่อ Incharge', 'Incharge', 'incharge', 'ผู้รับผิดชอบ'], '-');
-        const oxygen = getFirstFilledValue(item, ['Oxygen support', 'Oxygen', 'oxygen', 'ออกซิเจน'], '-');
-
-        return parseMockRow({
-            date: rawDate,
-            hn,
-            rtpa,
-            outcome,
-            shift_transport: shiftTransport,
-            incharge,
-            oxygen
-        });
-    }
-
-    async function fetchDataFromGAS(url) {
-        const tbody = document.getElementById('dataTableBody');
-
-        try {
-            if (tbody) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-2 text-cyan-600"></i>กำลังโหลดข้อมูลจาก Google Sheet...</td></tr>`;
-            }
-
-            const jsonData = await fetchGasPayload(url);
-            const rows = extractRowsFromGasPayload(jsonData);
-
-            if (!rows.length) {
-                throw new Error('ไม่พบข้อมูลจาก API');
-            }
-
-            const processedData = rows.map(mapStrokeApiRow);
-
-            const existingError = document.getElementById('gas-error-banner');
-            if (existingError) existingError.remove();
-
-            loadDashboardData(processedData.length ? processedData : rawData.map(parseMockRow));
-        } catch (error) {
-            console.warn('ไม่สามารถดึงข้อมูลจาก Google Sheet ได้:', error.message);
-            showGasError(error);
-            loadDashboardData(rawData.map(parseMockRow));
-        }
-    }
-
-    function showGasError(error) {
-        if (document.getElementById('gas-error-banner')) return;
-
-        const message = error.name === 'AbortError'
-            ? `หมดเวลาการเชื่อมต่อ (${Math.round(GAS_FETCH_TIMEOUT_MS / 1000)} วินาที)`
-            : escapeHtml(error.message || 'อาจติดปัญหา CORS หรือสิทธิ์การเข้าถึง');
-
-        const errorDiv = document.createElement('div');
-        errorDiv.id = 'gas-error-banner';
-        errorDiv.className = 'fixed left-1/2 top-4 z-50 w-11/12 max-w-3xl -translate-x-1/2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-800 shadow-xl';
-        errorDiv.innerHTML = `
-            <div class="flex items-start justify-between gap-4">
-                <div class="flex items-start gap-3">
-                    <i class="fa-solid fa-triangle-exclamation mt-1 text-xl"></i>
-                    <div>
-                        <p class="font-bold">ไม่สามารถดึงข้อมูลจาก Google Sheet ได้</p>
-                        <p class="mt-1 text-sm">สาเหตุที่พบ: <code>${message}</code></p>
-                        <p class="mt-1 text-sm font-semibold">ระบบกำลังแสดงข้อมูลตัวอย่างแทนชั่วคราว</p>
-                    </div>
-                </div>
-                <button onclick="this.closest('#gas-error-banner').remove()" class="rounded-lg bg-rose-100 p-2 text-rose-600 transition hover:bg-rose-200">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-        `;
-        document.body.appendChild(errorDiv);
-    }
-
-    window.onload = initDashboard;
+    refreshData();
+});
 </script>
 </body>
 </html>
